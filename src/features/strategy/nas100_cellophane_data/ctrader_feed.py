@@ -21,7 +21,7 @@ def chunks(from_s, to_s):
 def decode(bar):
     low = bar.low / PRICE_SCALE
     out = (bar.utcTimestampInMinutes * 60, low + bar.deltaOpen / PRICE_SCALE, low + bar.deltaHigh / PRICE_SCALE, low,
-           low + bar.deltaClose / PRICE_SCALE)
+           low + bar.deltaClose / PRICE_SCALE, bar.volume)
     return out
 
 
