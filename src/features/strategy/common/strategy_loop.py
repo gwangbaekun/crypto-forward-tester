@@ -29,6 +29,11 @@ async def _sleep_until_next_trigger(entry_tf: str, pre_entry_seconds: float = 0.
     await asyncio.sleep(max(1.0, trigger - now))
 
 
+def _watches_intrabar(cfg: Dict[str, Any], eng: Any) -> bool:
+    out = cfg["intrabar_exit"] and eng is not None and eng.get_position() is not None
+    return out
+
+
 def _build_registry() -> Dict[str, Dict[str, Any]]:
     """strategies_master.yaml → enabled 전략 레지스트리 구성."""
     try:
@@ -88,12 +93,10 @@ async def _strategy_loop(name: str, cfg: Dict[str, Any], symbol: str) -> None:
             try:
                 eng_mod = importlib.import_module(f"features.strategy.{name}.engine")
                 eng = eng_mod.get_engine()
-                has_open_pos = bool(eng.get_position())
             except Exception:
-                has_open_pos = False
                 eng = None
 
-            if has_open_pos and eng is not None and cfg["intrabar_exit"]:
+            if _watches_intrabar(cfg, eng):
                 # ── pre-entry window: fn() 호출 → ratchet 수행 (봉당 1회) ──────
                 # dedup: fn() 안에서 new_bar_detected 시에만 tick 실행 + _last_bar_time 갱신.
                 # _last_bar_time 을 보고 이번 봉에 이미 fn()을 호출했는지 판단.
@@ -145,7 +148,7 @@ async def _strategy_loop(name: str, cfg: Dict[str, Any], symbol: str) -> None:
             # ── 포지션 없음: pre-entry 트리거 시점에 fn() 호출 ─────────────────
             await fn(symbol=symbol, tfs=tfs_str)
 
-            if eng is not None and eng.get_position() is not None:
+            if _watches_intrabar(cfg, eng):
                 continue
 
         except Exception as e:
