@@ -5,14 +5,18 @@ import datetime as dt
 
 import numpy as np
 
-from ..btc_cellophane_data.buffer import NotReady, robust_z
-from . import cboe_feed, finra_feed
+from ..btc_cellophane_data import cme_feed
+from ..btc_cellophane_data.buffer import CME_START_HOUR_UTC, NotReady, robust_z
+from . import cboe_feed, finra_feed, fred_feed
 from .config_loader import needed
 
 DAY = 86400
-TOLERANCE = {"finra": 7 * DAY, "macro": 21 * DAY}
+TOLERANCE = {"finra": 7 * DAY, "macro": 21 * DAY, "fred": 21 * DAY, "cme": 7 * DAY}
 CBOE = {"VIXCLS": "VIX"}
+FRED = {"DGS10"}
 FINRA_COLUMNS = {"short_volume", "short_exempt_volume", "total_volume"}
+CME_FIELDS = {"open_interest", "mtd_adv"}
+CME_SPARE_FILES = 4
 FINRA_DUE_HOUR_UTC = 20
 BACKFILL_DAYS = 3
 
@@ -23,7 +27,17 @@ def source_of(sheet_id):
         return "finra"
     if parts[0] == "macro" and len(parts) == 3 and parts[1] in CBOE and parts[2] == "value":
         return "macro"
+    if parts[0] == "macro" and len(parts) == 3 and parts[1] in FRED and parts[2] == "value":
+        return "fred"
+    if parts[0] == "cme" and len(parts) == 5 and parts[4] in CME_FIELDS:
+        return "cme"
     raise ValueError(f"모르는 장 {sheet_id}")
+
+
+def cme_key(sheet_id):
+    _, symbol, fo, product, field = sheet_id.split(".")
+    out = ((symbol, fo, product), field)
+    return out
 
 
 def dedupe(rows):
@@ -38,6 +52,13 @@ class Buffer:
         self.sheets = {s["id"]: s for s in sheets}
         self.rows = {s["id"]: [] for s in sheets}
         self.checked = {s["id"]: dt.date.min for s in sheets}
+        self.cme_files = {}
+        cme = [s for s in sheets if source_of(s["id"]) == "cme"]
+        self.cme_wanted = {}
+        for s in cme:
+            key, field = cme_key(s["id"])
+            self.cme_wanted.setdefault(key, []).append(field)
+        self.cme_count = max(needed(s["term"]) for s in cme) + 2 + CME_SPARE_FILES if cme else 0
 
     def backfill_start(self, sheet, today):
         out = today - dt.timedelta(days=int(needed(sheet["term"]) * 7 / 5) + 14 * BACKFILL_DAYS)
@@ -70,10 +91,42 @@ class Buffer:
         out = have + fresh
         return out
 
+    def fred(self, sheet, now):
+        series = sheet["id"].split(".")[1]
+        have = self.rows[sheet["id"]]
+        today = now.date()
+        start = have[-1][1] + dt.timedelta(days=1) if have else self.backfill_start(sheet, today)
+        got, published = fred_feed.rows(series, start)
+        if not have:
+            fresh = [(fred_feed.release_s(d), d, v) for d, v in got]
+            return fresh
+        fresh = [(max(fred_feed.release_s(d), published), d, v) for d, v in got if d > have[-1][1]]
+        out = have + fresh
+        return out
+
+    def cme_due(self, now):
+        if not self.cme_files:
+            return True
+        if now.weekday() >= 5 or now.hour < CME_START_HOUR_UTC:
+            return False
+        newest = max(r["available_at"] for r in self.cme_files.values())
+        out = dt.datetime.fromtimestamp(newest, dt.timezone.utc).date() < now.date()
+        return out
+
+    def cme(self, sheet, now):
+        if self.cme_due(now):
+            files = cme_feed.latest_values(self.cme_count, self.cme_files, self.cme_wanted)
+            self.cme_files = {r["name"]: r for r in files}
+        key, field = cme_key(sheet["id"])
+        files = sorted(self.cme_files.values(), key=lambda r: r["available_at"])
+        out = [(r["available_at"], dt.date.fromisoformat(r["trade_date"]), r["values"][key][field]) for r in files]
+        return out
+
     def refresh(self, end_s):
         now = dt.datetime.fromtimestamp(end_s, dt.timezone.utc)
+        fetch = {"finra": self.finra, "macro": self.macro, "fred": self.fred, "cme": self.cme}
         for sid, sheet in self.sheets.items():
-            got = self.finra(sheet, now) if source_of(sid) == "finra" else self.macro(sheet, now)
+            got = fetch[source_of(sid)](sheet, now)
             kept = dedupe([r for r in got if r[0] <= end_s])
             if len(kept) < needed(sheet["term"]):
                 raise NotReady(f"{sid}: 값이 {len(kept)}개다. {needed(sheet['term'])}개가 필요하다")

@@ -1,0 +1,17 @@
+strategy_id: cmeoi_oi_btc_cellophane_a
+strategy_name: CME-OI OI BTC Cellophane A 5m
+symbol: BTCUSDT
+entry_tf: 5m
+backtest_file: backtest_quant/src/strategies/crypto/btc_cellophane_same_direction_overlap/pair_favorites.json
+backtest: {fee: ftmo, trades: 135, profit_factor: 2.49, compound_pct: 466.7, mdd_pct: 9.4, worst_day_pct: -5.7}
+atr_days: 14
+long:
+  exit: {mode: atr, rr_ratio: 1.5, sl_atr_mult: 1.0}
+  sheets:
+    - {id: rel.venue.binance_vs_cme_open_interest.ratio, term: 216, tail: low, c_in: -1.943033805174322}
+    - {id: metrics.sum_open_interest, term: 432, tail: low, c_in: -4.30542418730795}
+short:
+  exit: {mode: atr, rr_ratio: 1.5, sl_atr_mult: 0.5}
+  sheets:
+    - {id: rel.venue.binance_vs_cme_open_interest.ratio, term: 144, tail: high, c_in: 5.77418972653781}
+    - {id: rel.venue.binance_vs_cme_open_interest.diff, term: 432, tail: high, c_in: 3.6958198337767567}

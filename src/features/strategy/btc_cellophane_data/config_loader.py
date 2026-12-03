@@ -6,7 +6,8 @@ SIDES = ("long", "short")
 BASE = {"metrics.count_long_short_ratio": "long_short_ratio",
         "klines.spot.sell_volume": "spot_sell_volume",
         "rel.venue.binance_vs_cme_open_interest.diff": "open_interest",
-        "rel.venue.binance_vs_cme_open_interest.ratio": "open_interest"}
+        "rel.venue.binance_vs_cme_open_interest.ratio": "open_interest",
+        "metrics.sum_open_interest": "open_interest"}
 
 
 def load_config(path):

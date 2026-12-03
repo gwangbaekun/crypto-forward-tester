@@ -1,0 +1,16 @@
+strategy_id: lsr_cmeoi_eth_cellophane_a
+strategy_name: LSR CME-OI ETH Cellophane A 5m
+symbol: ETHUSDT
+entry_tf: 5m
+backtest_file: backtest_quant/src/strategies/crypto/eth_cellophane_same_direction_overlap/pair_favorites.json
+backtest: {fee: ftmo, trades: 197, profit_factor: 1.83, compound_pct: 361.4, mdd_pct: 11.6, worst_day_pct: -2.8}
+long:
+  exit: {mode: decay, sl_pct: 3.0}
+  sheets:
+    - {id: metrics.count_long_short_ratio, term: 432, tail: low, c_in: -1.167793794644306, c_out: -0.6268138885018382}
+    - {id: rel.venue.binance_vs_cme_open_interest.ratio, term: 144, tail: high, c_in: 7.136191287497769, c_out: 4.428271057601461}
+short:
+  exit: {mode: fixed, sl_pct: 2.0, rr_ratio: 3.0}
+  sheets:
+    - {id: metrics.count_long_short_ratio, term: 576, tail: high, c_in: 1.9830557190446834}
+    - {id: rel.venue.binance_vs_cme_open_interest.ratio, term: 288, tail: high, c_in: 0.6656260768881819}

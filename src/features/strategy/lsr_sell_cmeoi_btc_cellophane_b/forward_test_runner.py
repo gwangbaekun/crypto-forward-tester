@@ -21,7 +21,7 @@ hub.register(CFG["symbol"], [s for side in SHEETS for s in SHEETS[side]])
 async def buffer_at(end_s):
     while True:
         try:
-            buf = await hub.refresh(end_s)
+            buf = await hub.refresh(CFG["symbol"], end_s)
             return buf
         except NotReady:
             if time.time() > end_s + WAIT_SECONDS:

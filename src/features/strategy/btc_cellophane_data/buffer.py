@@ -17,7 +17,8 @@ CME_FILES = 8
 CME_TOLERANCE = 7 * 86400
 CME_START_HOUR_UTC = 5
 REL_OP = {"rel.venue.binance_vs_cme_open_interest.diff": "diff", "rel.venue.binance_vs_cme_open_interest.ratio": "ratio"}
-DIRECT = {"metrics.count_long_short_ratio": "long_short_ratio", "klines.spot.sell_volume": "spot_sell_volume"}
+DIRECT = {"metrics.count_long_short_ratio": "long_short_ratio", "klines.spot.sell_volume": "spot_sell_volume",
+          "metrics.sum_open_interest": "open_interest"}
 
 
 class NotReady(Exception):
@@ -49,7 +50,7 @@ class Buffer:
             if rows[-1][0] != end_s:
                 raise NotReady(f"{name}: 마지막 행이 {rows[-1][0]} 이다. {end_s} 가 아직 없다")
         if self.cme_due(end_s):
-            files = cme_feed.latest(CME_FILES, self.cme)
+            files = cme_feed.latest(self.symbol, CME_FILES, self.cme)
             self.cme = {r["name"]: r for r in files}
 
     def cme_due(self, end_s):
@@ -68,7 +69,7 @@ class Buffer:
         i = bisect.bisect_right(stamps, ts) - 1
         if i < 0 or ts - stamps[i] > CME_TOLERANCE:
             return None
-        out = files[i]["open_interest_btc"]
+        out = files[i]["open_interest"]
         return out
 
     def values(self, sheet_id):

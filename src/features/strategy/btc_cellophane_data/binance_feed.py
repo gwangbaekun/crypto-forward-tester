@@ -5,6 +5,7 @@ import httpx
 FAPI = "https://fapi.binance.com"
 API = "https://api.binance.com"
 BAR = 300
+DAY = 86400
 OI_PAGE = 500
 KLINE_PAGE = 1000
 LAG = {"open_interest": BAR, "long_short_ratio": 2 * BAR, "spot_sell_volume": BAR}
@@ -54,4 +55,23 @@ def spot_sell_volume(symbol, need, end_s):
     if len(closed) < need:
         raise ValueError(f"닫힌 현물 5분봉이 {len(closed)}개뿐이다. {need}개가 필요하다")
     out = [(r[0] // 1000 + LAG["spot_sell_volume"], float(r[5]) - float(r[9])) for r in closed]
+    return out
+
+
+def futures_bars(symbol, need, end_s):
+    got = pages(f"{FAPI}/fapi/v1/klines", {"symbol": symbol, "interval": "5m"}, lambda r: r[0], KLINE_PAGE, need + 1,
+                end_s)
+    closed = [r for r in got if r[0] // 1000 + BAR <= end_s][-need:]
+    if len(closed) < need:
+        raise ValueError(f"닫힌 선물 5분봉이 {len(closed)}개뿐이다. {need}개가 필요하다")
+    out = [(r[0] // 1000, float(r[1]), float(r[2]), float(r[3]), float(r[4])) for r in closed]
+    return out
+
+
+def futures_days(symbol, need, end_s):
+    got = get(f"{FAPI}/fapi/v1/klines", {"symbol": symbol, "interval": "1d", "limit": need + 1, "endTime": end_s * 1000})
+    closed = [r for r in got if r[0] // 1000 + DAY <= end_s][-need:]
+    if len(closed) < need:
+        raise ValueError(f"닫힌 선물 일봉이 {len(closed)}개뿐이다. {need}개가 필요하다")
+    out = [(r[0] // 1000, float(r[2]), float(r[3]), float(r[4])) for r in closed]
     return out

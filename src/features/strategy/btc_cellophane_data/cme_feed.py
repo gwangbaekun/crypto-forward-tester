@@ -15,7 +15,8 @@ DATE_RE = re.compile(r"(\d{1,2})/(\d{1,2})/(\d{2,4})")
 SHEET_HINT = "by Product"
 SHEET_SKIP = "EUROPE"
 MDTM_TZ = ZoneInfo("America/Chicago")
-BTC_PER_CONTRACT = {("BTC", "F", "BITCOIN FUTURES"): 5.0, ("MBT", "F", "MICRO BITCOIN FUTURES"): 0.1}
+CONTRACTS = {"BTCUSDT": {("BTC", "F", "BITCOIN FUTURES"): 5.0, ("MBT", "F", "MICRO BITCOIN FUTURES"): 0.1},
+             "ETHUSDT": {("ETH", "F", "ETHER FUTURES"): 50.0, ("MET", "F", "MICRO ETHER FUTURES"): 0.1}}
 
 
 def connect():
@@ -100,6 +101,8 @@ def find_columns(header):
             idx["fo"] = i
         elif "product description" in low:
             idx["product"] = i
+        elif "adv" in low:
+            idx["mtd_adv"] = i
         elif "open" in low and "interest" in low:
             idx["open_interest"] = i
     missing = {"symbol", "fo", "product", "open_interest"} - idx.keys()
@@ -108,7 +111,7 @@ def find_columns(header):
     return idx
 
 
-def open_interest_btc(content, name):
+def values(content, name, wanted):
     wb = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
     try:
         trade_date = read_trade_date(wb)
@@ -125,20 +128,25 @@ def open_interest_btc(content, name):
             if max(cols.values()) >= len(vals):
                 continue
             key = (vals[cols["symbol"]], vals[cols["fo"]], vals[cols["product"]])
-            if key in BTC_PER_CONTRACT:
+            if key in wanted:
                 if key in found:
                     raise ValueError(f"{name}: {key} 행이 2개다")
-                found[key] = float(row[cols["open_interest"]])
+                found[key] = {field: float(row[cols[field]]) for field in wanted[key]}
     finally:
         wb.close()
-    missing = BTC_PER_CONTRACT.keys() - found.keys()
+    missing = wanted.keys() - found.keys()
     if missing:
         raise ValueError(f"{name}: 행이 없다: {sorted(missing)}")
-    total = sum(found[k] * BTC_PER_CONTRACT[k] for k in BTC_PER_CONTRACT)
+    return trade_date, found
+
+
+def open_interest(content, name, contracts):
+    trade_date, found = values(content, name, {k: ["open_interest"] for k in contracts})
+    total = sum(found[k]["open_interest"] * contracts[k] for k in contracts)
     return trade_date, total
 
 
-def latest(count, known):
+def latest_files(count, known, read):
     ftp = connect()
     try:
         names = listing(ftp)[-count:]
@@ -150,10 +158,30 @@ def latest(count, known):
                 rows.append(known[name])
                 continue
             stamp = mdtm(ftp, name)
-            trade_date, total = open_interest_btc(download(ftp, name), name)
+            trade_date, extra = read(download(ftp, name), name)
             rows.append({"name": name, "trade_date": trade_date.isoformat(), "available_at": int(stamp.timestamp()),
-                         "open_interest_btc": total})
+                         **extra})
     finally:
         ftp.quit()
     rows.sort(key=lambda r: r["available_at"])
+    return rows
+
+
+def latest(symbol, count, known):
+    def read(content, name):
+        trade_date, total = open_interest(content, name, CONTRACTS[symbol])
+        out = (trade_date, {"open_interest": total})
+        return out
+
+    rows = latest_files(count, known, read)
+    return rows
+
+
+def latest_values(count, known, wanted):
+    def read(content, name):
+        trade_date, found = values(content, name, wanted)
+        out = (trade_date, {"values": found})
+        return out
+
+    rows = latest_files(count, known, read)
     return rows
