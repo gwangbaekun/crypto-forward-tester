@@ -119,7 +119,8 @@ class Buffer:
             self.cme_files = {r["name"]: r for r in files}
         key, field = cme_key(sheet["id"])
         files = sorted(self.cme_files.values(), key=lambda r: r["available_at"])
-        out = [(r["available_at"], dt.date.fromisoformat(r["trade_date"]), r["values"][key][field]) for r in files]
+        out = [(r["available_at"], dt.date.fromisoformat(r["trade_date"]), r["values"][key][field]) for r in files
+               if key in r["values"]]
         return out
 
     def refresh(self, end_s):

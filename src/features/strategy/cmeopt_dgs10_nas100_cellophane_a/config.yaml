@@ -3,15 +3,15 @@ strategy_name: CME Option DGS10 NAS100 Cellophane A 5m
 symbol: NAS100
 entry_tf: 5m
 backtest_file: backtest_quant/src/strategies/nasdaq/nas100_cellophane_same_direction_overlap/pair_favorites.json
-backtest: {fee: ftmo, trades: 109, profit_factor: 2.16, compound_pct: 156.5, mdd_pct: 7.3, worst_day_pct: -3.0}
+backtest: {fee: ftmo, trades: 115, profit_factor: 2.38, compound_pct: 225.5, mdd_pct: 12.2, worst_day_pct: -3.2}
 price: {ctid: 49631616, is_live: false, symbol_name: US TECH 100}
 long:
-  exit: {mode: fixed, sl_pct: 2.0, rr_ratio: 3.0}
+  exit: {mode: fixed, sl_pct: 3.0, rr_ratio: 1.5}
   sheets:
-    - {id: cme.QNE.O.E-MINI NASDAQ 100 END OF MONTH CALL.mtd_adv, term: 5, tail: low, c_in: -0.30965433283243204}
+    - {id: cme.NQ.O.E-MINI NASDAQ 100 PUT.mtd_adv, term: 5, tail: high, c_in: 0.6744907594765952}
     - {id: macro.DGS10.value, term: 5, tail: low, c_in: -0.6744907594765952}
 short:
-  exit: {mode: decay, sl_pct: 3.0}
+  exit: {mode: decay, sl_pct: 2.0}
   sheets:
-    - {id: cme.MQ2.O.MICRO E-MINI NASDAQ100 END OF MONTH WEEK2 PUT.open_interest, term: 5, tail: low, c_in: 0.31850952530839216, c_out: 0.6744907594765952}
-    - {id: cme.MQE.O.MICRO E-MINI NASDAQ100 END OF MONTH LONG DATED PUT.open_interest, term: 5, tail: high, c_in: 0.9686375411768698, c_out: 0.6744907594765952}
+    - {id: cme.NQ.O.E-MINI NASDAQ 100 PUT.open_interest, term: 5, tail: low, c_in: 0.3920698409777107, c_out: 0.6744907594765952}
+    - {id: macro.DGS10.value, term: 10, tail: high, c_in: 0.7306983227663123, c_out: 0.1037678091502502}

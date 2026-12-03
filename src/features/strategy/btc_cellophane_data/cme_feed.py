@@ -134,14 +134,14 @@ def values(content, name, wanted):
                 found[key] = {field: float(row[cols[field]]) for field in wanted[key]}
     finally:
         wb.close()
-    missing = wanted.keys() - found.keys()
-    if missing:
-        raise ValueError(f"{name}: 행이 없다: {sorted(missing)}")
     return trade_date, found
 
 
 def open_interest(content, name, contracts):
     trade_date, found = values(content, name, {k: ["open_interest"] for k in contracts})
+    missing = contracts.keys() - found.keys()
+    if missing:
+        raise ValueError(f"{name}: 행이 없다: {sorted(missing)}")
     total = sum(found[k]["open_interest"] * contracts[k] for k in contracts)
     return trade_date, total
 
