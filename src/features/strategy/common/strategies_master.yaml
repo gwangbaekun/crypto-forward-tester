@@ -360,7 +360,7 @@ qqqsev_vix_nas100_cellophane_a:
   strategy_tag: qqqsev_vix_nas100_cellophane_a
   label: "QQQ SEV VIX NAS100 Cellophane A 5m"
   emoji: "🧪"
-  telegram_alerts: false
+  telegram_alerts: true
   discord_alerts: false
   binance_live: false
   ctrader_live: false
@@ -379,7 +379,7 @@ cmeopt_dgs10_nas100_cellophane_a:
   strategy_tag: cmeopt_dgs10_nas100_cellophane_a
   label: "CME Option DGS10 NAS100 Cellophane A 5m"
   emoji: "🧪"
-  telegram_alerts: false
+  telegram_alerts: true
   discord_alerts: false
   binance_live: false
   ctrader_live: false
