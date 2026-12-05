@@ -101,6 +101,8 @@ async def _ctrader_token_healthcheck() -> None:
 
 
 async def _ctrader_symbol_warmup() -> None:
+    import time
+
     from common import ctrader_sizing
     from common.ctrader_executor import _tg
     from features.strategy.common.config_loader import get_ctrader_config, get_enabled_strategies
@@ -126,7 +128,7 @@ async def _ctrader_symbol_warmup() -> None:
         try:
             account = await asyncio.to_thread(ctrader_feed.account, account_id, env == "live", ctrader_sizing.TIMEOUT)
             for _, cfg in items:
-                await asyncio.to_thread(ctrader_sizing.check_currency, cfg, account)
+                await asyncio.to_thread(ctrader_sizing.fx_rate, cfg, account, time.time())
         except Exception as e:
             msg = f"[cTrader][warmup] ❌ 계좌 {account_id} ({env}): {type(e).__name__}: {e}"
             print(msg)

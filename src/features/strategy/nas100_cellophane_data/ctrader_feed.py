@@ -91,6 +91,22 @@ def spec_job(account_id, symbol_id):
     return out
 
 
+def conversion_job(account_id, first_asset, last_asset):
+    from ctrader_open_api.messages.OpenApiMessages_pb2 import ProtoOASymbolsForConversionReq, ProtoOASymbolsForConversionRes
+
+    def start(send, finish):
+        send(ProtoOASymbolsForConversionReq(ctidTraderAccountId=account_id, firstAssetId=first_asset,
+                                            lastAssetId=last_asset))
+
+    def receive(payload, send, finish):
+        legs = [{"symbol_id": s.symbolId, "name": s.symbolName, "base": s.baseAssetId, "quote": s.quoteAssetId}
+                for s in payload.symbol]
+        finish(value=legs)
+
+    out = {"start": start, "reply": ProtoOASymbolsForConversionRes, "receive": receive}
+    return out
+
+
 def account_job(account_id):
     from ctrader_open_api.messages.OpenApiMessages_pb2 import ProtoOATraderReq, ProtoOATraderRes
 
@@ -190,11 +206,21 @@ def spec(account_id, is_live, symbol_name):
     return out
 
 
-def bars(account_id, is_live, symbol_name, from_s, to_s, timeout=60.0):
+@functools.lru_cache(maxsize=None)
+def conversion(account_id, is_live, first_asset, last_asset):
+    out = call(account_id, is_live, SYMBOL_TIMEOUT, lambda: conversion_job(account_id, first_asset, last_asset))
+    return out
+
+
+def bars_of(account_id, is_live, sid, from_s, to_s, timeout):
     if from_s % BAR or to_s % BAR:
         raise ValueError(f"구간 {from_s} ~ {to_s} 가 5분 경계가 아니다")
-    sid = symbol_id(account_id, is_live, symbol_name)
     out = call(account_id, is_live, timeout, lambda: bars_job(account_id, sid, from_s, to_s))
+    return out
+
+
+def bars(account_id, is_live, symbol_name, from_s, to_s, timeout=60.0):
+    out = bars_of(account_id, is_live, symbol_id(account_id, is_live, symbol_name), from_s, to_s, timeout)
     return out
 
 
