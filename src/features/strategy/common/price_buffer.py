@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 from features.strategy.nas100_cellophane_data import ctrader_feed
 
 DAY = 86400
+EPOCH = dt.date(1970, 1, 1)
 LAST = {}
 
 
@@ -19,9 +20,27 @@ def week_second(ts, time_zone):
     return out
 
 
+def holiday_window(holiday):
+    start = holiday["startSecond"] if "startSecond" in holiday else 0
+    end = holiday["endSecond"] if "endSecond" in holiday else DAY
+    return start, end
+
+
+def in_holiday(holiday, ts):
+    local = dt.datetime.fromtimestamp(ts, ZoneInfo(holiday["scheduleTimeZone"]))
+    day = EPOCH + dt.timedelta(days=int(holiday["holidayDate"]))
+    same_day = (local.month, local.day) == (day.month, day.day) if holiday["isRecurring"] else local.date() == day
+    start, end = holiday_window(holiday)
+    second = local.hour * 3600 + local.minute * 60 + local.second
+    out = same_day and start <= second <= end
+    return out
+
+
 def in_schedule(symbol_spec, ts):
     second = week_second(ts, symbol_spec["scheduleTimeZone"])
-    out = any(i["startSecond"] <= second < i["endSecond"] for i in symbol_spec["schedule"])
+    weekly = any(i["startSecond"] <= second < i["endSecond"] for i in symbol_spec["schedule"])
+    holidays = symbol_spec["holiday"] if "holiday" in symbol_spec else []
+    out = weekly and not any(in_holiday(h, ts) for h in holidays)
     return out
 
 

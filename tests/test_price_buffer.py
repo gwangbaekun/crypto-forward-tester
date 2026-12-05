@@ -79,3 +79,35 @@ def test_backup_is_tried_when_primary_raises(monkeypatch):
 def test_error_when_both_have_no_bar(monkeypatch):
     with pytest.raises(price_buffer.NoBars):
         run(monkeypatch, lambda price, end_s: STALE, lambda symbol, end_s: STALE)
+
+
+FTMO = {"scheduleTimeZone": "Europe/Bucharest",
+        "schedule": [{"startSecond": 90300, "endSecond": 172200}, {"startSecond": 176700, "endSecond": 258600},
+                     {"startSecond": 263100, "endSecond": 345000}, {"startSecond": 349500, "endSecond": 431400},
+                     {"startSecond": 435900, "endSecond": 517800}],
+        "holiday": [{"name": "26 Nov Thanksgiving Early-Close", "scheduleTimeZone": "UTC", "holidayDate": "20783",
+                     "isRecurring": False, "startSecond": 64800, "endSecond": 79199},
+                    {"name": "27 Nov Thanksgiving Early-Close", "scheduleTimeZone": "UTC", "holidayDate": "20784",
+                     "isRecurring": False, "startSecond": 65700, "endSecond": 79199},
+                    {"name": "whole day", "scheduleTimeZone": "UTC", "holidayDate": "20812", "isRecurring": True}]}
+
+
+def utc(text):
+    out = dt.datetime.fromisoformat(text).replace(tzinfo=dt.timezone.utc).timestamp()
+    return out
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("2026-11-25T18:30", True),
+    ("2026-11-26T17:55", True),
+    ("2026-11-26T18:00", False),
+    ("2026-11-26T21:55", False),
+    ("2026-11-27T18:10", True),
+    ("2026-11-27T18:15", False),
+    ("2026-12-03T18:30", True),
+    ("2026-12-25T15:00", False),
+    ("2027-12-25T15:00", False),
+    ("2026-12-24T15:00", True),
+])
+def test_holidays_close_the_weekly_schedule(text, expected):
+    assert price_buffer.in_schedule(FTMO, utc(text)) is expected
