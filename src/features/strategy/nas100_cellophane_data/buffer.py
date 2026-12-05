@@ -49,7 +49,7 @@ def dedupe(rows):
 
 class Buffer:
     def __init__(self, sheets):
-        self.sheets = {s["id"]: s for s in sheets}
+        self.sheets = {s["id"]: s for s in sorted(sheets, key=lambda s: s["term"])}
         self.rows = {s["id"]: [] for s in sheets}
         self.checked = {s["id"]: dt.date.min for s in sheets}
         self.cme_files = {}
