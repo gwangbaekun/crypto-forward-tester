@@ -5,16 +5,9 @@ Twisted reactor 는 프로세스 전체에서 하나만 실행 가능하므로
 모듈 레벨 단일 스레드에서 구동하고, 각 CTraderExecutor 는
 reactor 위에 자신의 Client 를 붙이는 방식으로 동작한다.
 
-환경변수 (전략별 yaml 오버라이드가 없을 때 기본값):
+환경변수:
     CTRADER_CLIENT_ID
     CTRADER_CLIENT_SECRET
-    CTRADER_ACCESS_TOKEN
-    CTRADER_ACCOUNT_ID
-    CTRADER_ENV              → strategies_master.yaml ctrader_mode 로 일원화. 직접 설정 불필요.
-    CTRADER_SYMBOL_ID
-    CTRADER_LOT_SIZE         (기본 0.01) — 표준 lot; API volume = lot × 100 (0.01 lot 단위)
-    CTRADER_UNITS_PER_LOT    (선택) — volume 환산 배수 (기본 100)
-    CTRADER_MAX_VOLUME       (선택) — 브로커 ProtoOASymbol.maxVolume 상한으로 클램프 (정수)
 """
 from __future__ import annotations
 
@@ -64,16 +57,6 @@ def refresh_shared_tokens(client_id: str, client_secret: str, stale_access: str)
     return access
 CTRADER_IDLE_DISCONNECT_SEC = float(os.environ.get("CTRADER_IDLE_DISCONNECT_SEC", "60"))
 CTRADER_MAX_CONSECUTIVE_FAILURES = int(os.environ.get("CTRADER_MAX_FAILURES", "5"))
-
-
-def _lots_to_volume(lots: float, units_per_lot: int = 1, max_volume: Optional[int] = None) -> int:
-    vol = max(1, int(round(float(lots) * units_per_lot)))
-    if max_volume and max_volume > 0 and vol > max_volume:
-        print(
-            f"[cTrader] 주문 부피 {vol} → maxVolume({max_volume})으로 클램프"
-        )
-        vol = max_volume
-    return vol
 
 
 # ── 공유 Twisted reactor (프로세스당 1개) ────────────────────────────────────
@@ -130,8 +113,6 @@ class CTraderExecutor:
         account_id: Optional[int] = None,
         env: Optional[str] = None,
         symbol_id: Optional[int] = None,
-        lot_size: Optional[float] = None,
-        units_per_lot: Optional[int] = None,
         sizing: Optional[dict] = None,
     ) -> None:
         self._client_id     = os.environ.get("CTRADER_CLIENT_ID", "").strip()
@@ -142,8 +123,6 @@ class CTraderExecutor:
             raise ValueError("ctrader_executor: env('demo'|'live') 가 없습니다. ctrader_accounts.yaml의 env 를 확인하세요.")
         self._env           = env.strip().lower()
         self._symbol_id     = symbol_id or 0
-        self._lot_size      = lot_size or 0.01
-        self._units_per_lot = units_per_lot if units_per_lot and units_per_lot > 0 else 1
         self._sizing        = sizing
         self._is_live       = self._env == "live"
 
@@ -536,7 +515,7 @@ class CTraderExecutor:
                 f"= ${q['notional_usd']:,.0f} / {current_price:,.2f} -> volume={volume} (${q['order_usd']:,.0f})"
             )
         else:
-            volume = _lots_to_volume(self._lot_size, self._units_per_lot)
+            raise RuntimeError(f"[cTrader] account={self._account_id}: 주문 수량도 사이징 설정도 없다")
 
         def _send():
             from ctrader_open_api.messages.OpenApiMessages_pb2 import ProtoOANewOrderReq
@@ -558,7 +537,7 @@ class CTraderExecutor:
             result = await self._reconcile_open(side)
         if result:
             self._position_cache = None
-            print(f"[cTrader] ✅ 진입 — side={side} lots={self._lot_size} fill={result.get('avgPrice', 0):.4f}")
+            print(f"[cTrader] ✅ 진입 — side={side} volume={volume} fill={result.get('avgPrice', 0):.4f}")
         return result
 
     async def _reconcile_open(self, side: str) -> Optional[Dict]:
@@ -667,7 +646,7 @@ class CTraderExecutor:
         await self._run_in_executor(_send)
         print(f"[cTrader] ✅ TP/SL — positionId={self._open_position_id} tp={tp} sl={sl}")
 
-    async def close_position_by_id(self, position_id: int, volume: Optional[int] = None) -> Optional[Dict]:
+    async def close_position_by_id(self, position_id: int, volume: int) -> Optional[Dict]:
         """positionId를 직접 지정해서 청산 (메모리 상태와 무관)."""
         if not self._ready():
             return None
@@ -677,7 +656,7 @@ class CTraderExecutor:
             req = ProtoOAClosePositionReq()
             req.ctidTraderAccountId = self._account_id
             req.positionId          = position_id
-            req.volume              = volume if volume is not None else _lots_to_volume(self._lot_size, self._units_per_lot)
+            req.volume              = volume
             return self._send_and_wait(req)
 
         result = await self._run_in_executor(_send)
@@ -869,7 +848,7 @@ def get_executor_unavailable_reason(
     if not _account_id:
         return "ctrader_account_id 미설정"
     if not _symbol_id:
-        return "ctrader_symbol_id 미설정"
+        return "종목 번호가 없다"
     return None
 
 
@@ -877,8 +856,6 @@ def get_executor(
     account_id: Optional[int] = None,
     env: Optional[str] = None,
     symbol_id: Optional[int] = None,
-    lot_size: Optional[float] = None,
-    units_per_lot: Optional[int] = None,
     sizing: Optional[dict] = None,
 ) -> Optional[CTraderExecutor]:
     if get_executor_unavailable_reason(account_id=account_id, symbol_id=symbol_id):
@@ -892,8 +869,6 @@ def get_executor(
             account_id=_account_id,
             env=env,
             symbol_id=_symbol_id,
-            lot_size=lot_size,
-            units_per_lot=units_per_lot,
             sizing=sizing,
         )
         print(f"[cTrader] 새 executor 생성 — account={_account_id} env={env or 'env_default'} symbol={_symbol_id}")

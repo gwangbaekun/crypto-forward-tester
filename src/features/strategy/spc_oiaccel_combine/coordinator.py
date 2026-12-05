@@ -26,27 +26,6 @@ def _binance_executor():
     return get_executor()
 
 
-def _get_ctrader_executors() -> Dict[str, Any]:
-    """ctrader_accounts.yaml의 enabled 계좌 전체 → {firm_key: executor}."""
-    from common.ctrader_account_loader import get_enabled_accounts
-    from common.ctrader_executor import get_executor
-    result = {}
-    for firm_key, acfg in get_enabled_accounts().items():
-        try:
-            ex = get_executor(
-                account_id=acfg["account_id"],
-                env=acfg["env"],
-                symbol_id=acfg["symbol_id"],
-                lot_size=acfg.get("lot_size"),
-                units_per_lot=acfg.get("units_per_lot"),
-            )
-            if ex is not None:
-                result[firm_key] = ex
-        except Exception as e:
-            print(f"[{COMBINE_TAG}/ctrader/{firm_key}] executor 없음: {e}")
-    return result
-
-
 async def handle(
     strategy_tag: str,
     events: List[Dict[str, Any]],
@@ -69,8 +48,6 @@ async def handle(
 
         if venue == "binance":
             executors = {"binance": _binance_executor()}
-        elif venue == "ctrader":
-            executors = _get_ctrader_executors()
         else:
             continue
 

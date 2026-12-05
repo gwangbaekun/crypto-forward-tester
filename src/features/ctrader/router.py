@@ -14,39 +14,6 @@ from common.ctrader_token_store import save_tokens
 router = APIRouter(prefix="/auth/ctrader", tags=["ctrader-auth"])
 
 
-def _get_or_bootstrap_executors() -> dict:
-    """
-    실행 중인 executor가 없으면 ctrader_accounts.yaml의 enabled 계좌를 읽어서
-    executor를 직접 생성한다. positions/close API가 전략 루프 시작 전에도 동작하게 한다.
-    """
-    from common.ctrader_executor import get_all_executors, get_executor
-    executors = get_all_executors()
-    if executors:
-        return executors
-
-    try:
-        from common.ctrader_account_loader import get_enabled_accounts
-        for firm_key, acfg in get_enabled_accounts().items():
-            account_id = acfg.get("account_id")
-            env        = acfg.get("env")
-            symbol_id  = acfg.get("symbol_id")
-            lot_size   = acfg.get("lot_size")
-            if account_id and env and symbol_id:
-                ex = get_executor(
-                    account_id=account_id,
-                    env=env,
-                    symbol_id=symbol_id,
-                    lot_size=lot_size,
-                    units_per_lot=acfg.get("units_per_lot"),
-                )
-                if ex is not None:
-                    print(f"[ctrader/router] bootstrap: {firm_key} account={account_id}")
-    except Exception as e:
-        print(f"[ctrader/router] bootstrap executor 실패: {e}")
-
-    return get_all_executors()
-
-
 @router.get("/positions")
 async def ctrader_positions():
     from common.ctrader_executor import get_all_executors
@@ -68,11 +35,13 @@ async def ctrader_positions():
 @router.post("/positions/{position_id}/close")
 async def ctrader_close_position(
     position_id: int,
-    volume: int = Query(default=None, description="청산 볼륨 (units). 미입력 시 executor lot_size 기본값 사용"),
+    volume: int = Query(...),
 ):
-    executors = _get_or_bootstrap_executors()
+    from common.ctrader_executor import get_all_executors
+
+    executors = get_all_executors()
     if not executors:
-        raise HTTPException(status_code=503, detail="executor 없음 — CTRADER_ACCESS_TOKEN 등 환경변수를 확인하세요.")
+        raise HTTPException(status_code=503, detail="executor 없음 — 이 서버에서 cTrader 주문이 아직 없었다")
 
     for account_id, ex in executors.items():
         result = await ex.close_position_by_id(position_id, volume=volume)
@@ -90,67 +59,19 @@ async def ctrader_close_position(
 
 
 def _build_yaml_suggestion(accounts: list) -> str:
-    """fetch한 계좌 목록을 ctrader_accounts.yaml 기존 항목과 비교해 추천 문구 생성.
-    파일은 건드리지 않고 텍스트만 반환 — 실거래 계좌 설정이라 자동 반영은 하지 않는다.
-    """
     from common.ctrader_account_loader import get_all_accounts
-    existing = get_all_accounts()
 
+    known = get_all_accounts()
     lines = []
-    matched_ctids = set()
-    for firm_key, cfg in existing.items():
-        cur_id = int(cfg.get("account_id") or 0)
-        match = next(
-            (a for a in accounts if cur_id in (a["ctidTraderAccountId"], a["traderLogin"])),
-            None,
-        )
-        if not match:
-            lines.append(f"# {firm_key}: 매칭되는 계좌를 fetch 목록에서 못 찾음 (현재 account_id={cur_id})")
-            continue
-        matched_ctids.add(match["ctidTraderAccountId"])
-        correct_id  = match["ctidTraderAccountId"]
-        correct_env = "live" if match["isLive"] else "demo"
-        cur_env = cfg.get("env")
-        if cur_id == correct_id and cur_env == correct_env:
-            lines.append(f"# {firm_key}: 이미 정확함 (account_id={correct_id}, env={correct_env})")
+    for a in accounts:
+        key = str(a["ctidTraderAccountId"])
+        env = "live" if a["isLive"] else "demo"
+        if key in known:
+            lines.append(f"# {key} (login {a['traderLogin']}): ctrader_accounts.yaml 에 있음")
         else:
-            lines.append(
-                f"# {firm_key}: 수정 필요 → account_id: {correct_id}   env: {correct_env}"
-                f"  (현재 account_id={cur_id}, env={cur_env})"
-            )
-
-    unassigned = [a for a in accounts if a["ctidTraderAccountId"] not in matched_ctids]
-    for a in unassigned:
-        lines.append(
-            "# 미할당 계좌 — 추가하려면:\n"
-            f"#   <firm_key>:\n"
-            f'#     label: "<이름>"\n'
-            f"#     enabled: false\n"
-            f'#     env: {"live" if a["isLive"] else "demo"}\n'
-            f"#     account_id: {a['ctidTraderAccountId']}   # traderLogin={a['traderLogin']}\n"
-            f"#     symbol_id: 0   # TODO scripts/ctrader/list_symbols.py 로 확인\n"
-            f"#     lot_size: 0.05\n"
-            f"#     units_per_lot: 1"
-        )
-    return "\n".join(lines)
-
-
-_TOKEN_BASE = "https://openapi.ctrader.com/apps/token"
-_AUTH_BASE  = "https://id.ctrader.com/my/settings/openapi/grantingaccess/"
-_state_store: Dict[str, bool] = {}
-
-
-
-def _required_env() -> tuple[str, str, str]:
-    client_id     = os.getenv("CTRADER_CLIENT_ID", "").strip()
-    client_secret = os.getenv("CTRADER_CLIENT_SECRET", "").strip()
-    redirect_uri  = os.getenv("CTRADER_REDIRECT_URI", "").strip()
-    if not client_id or not client_secret or not redirect_uri:
-        raise HTTPException(
-            status_code=500,
-            detail="Missing CTRADER_CLIENT_ID / CTRADER_CLIENT_SECRET / CTRADER_REDIRECT_URI",
-        )
-    return client_id, client_secret, redirect_uri
+            lines.append(f'# 없음 — 추가하려면:\n#   "{key}":   # login {a["traderLogin"]}\n#     env: {env}\n#     target_mdd: 7')
+    out = "\n".join(lines)
+    return out
 
 
 # ── 전략별 수동 주문 (대시보드 버튼) ─────────────────────────────────────────

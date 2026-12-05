@@ -60,7 +60,6 @@ async def _ctrader_token_healthcheck() -> None:
     try:
         from common.ctrader_token_store import get_tokens
         from common.ctrader_executor import _tg, fetch_account_list_by_token, refresh_shared_tokens
-        from common.ctrader_account_loader import get_enabled_accounts
 
         client_id     = os.environ.get("CTRADER_CLIENT_ID", "").strip()
         client_secret = os.environ.get("CTRADER_CLIENT_SECRET", "").strip()
@@ -92,15 +91,9 @@ async def _ctrader_token_healthcheck() -> None:
                 _tg(msg)
                 return
 
-        granted = {a["ctidTraderAccountId"] for a in accounts}
         print(f"[cTrader][healthcheck] ✅ access token 유효 (source={source}) — grant 계좌 {len(accounts)}개")
         for a in accounts:
             print(f"[cTrader][healthcheck]    ctid={a['ctidTraderAccountId']} login={a['traderLogin']} {'LIVE' if a['isLive'] else 'demo'}")
-
-        for firm, cfg in get_enabled_accounts().items():
-            acc_id = int(cfg.get("account_id") or 0)
-            mark = "✅ grant됨" if acc_id in granted else "❌ 토큰이 grant 안 함 — 인증 실패 예정 (재-OAuth 필요)"
-            print(f"[cTrader][healthcheck]    enabled '{firm}' account={acc_id} → {mark}")
     except Exception as e:
         print(f"[cTrader][healthcheck] 예외: {e}")
         return

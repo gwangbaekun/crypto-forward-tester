@@ -22,7 +22,7 @@ def _executor(sizing, responses, env=ENV):
     with mock.patch.dict(os.environ, env), \
             mock.patch.object(ctrader_executor, "get_tokens", return_value=("access", "refresh")), \
             mock.patch.object(ctrader_executor, "_ensure_reactor", return_value=mock.Mock()):
-        ex = ctrader_executor.CTraderExecutor(account_id=49831646, env="live", symbol_id=275, units_per_lot=100, sizing=sizing)
+        ex = ctrader_executor.CTraderExecutor(account_id=49831646, env="live", symbol_id=275, sizing=sizing)
     ex._send_and_wait = mock.Mock(side_effect=responses)
     return ex
 
@@ -54,10 +54,11 @@ class OpenPositionSizingTests(unittest.TestCase):
         quote.assert_not_called()
         self.assertEqual(ex._send_and_wait.call_args.args[0].volume, 10)
 
-    def test_without_sizing_uses_lot_size(self):
+    def test_without_sizing_and_volume_is_an_error(self):
         ex = _executor(None, [FILL])
-        _open(ex, mock.Mock(return_value=QUOTE))
-        self.assertEqual(ex._send_and_wait.call_args.args[0].volume, 1)
+        with self.assertRaisesRegex(RuntimeError, "사이징 설정도 없다"):
+            _open(ex, mock.Mock(return_value=QUOTE))
+        ex._send_and_wait.assert_not_called()
 
     def test_order_fields(self):
         ex = _executor(SIZING, [FILL])

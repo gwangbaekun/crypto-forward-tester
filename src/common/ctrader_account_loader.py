@@ -26,12 +26,3 @@ def load_ctrader_accounts() -> Dict[str, Any]:
 def get_all_accounts() -> Dict[str, Dict[str, Any]]:
     """firm_key → account_cfg 전체 dict."""
     return (load_ctrader_accounts().get("accounts") or {})
-
-
-def get_enabled_accounts() -> Dict[str, Dict[str, Any]]:
-    """enabled: true 이고 account_id > 0 인 계좌만 반환."""
-    return {
-        k: v
-        for k, v in get_all_accounts().items()
-        if isinstance(v, dict) and v.get("enabled") and int(v.get("account_id") or 0) > 0
-    }

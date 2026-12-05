@@ -161,24 +161,7 @@ def get_ctrader_config(strategy_id: str) -> dict:
             "ctrader_backtest_mdd": strat["ctrader_backtest_mdd"],
         }
 
-    accounts = strat.get("ctrader_accounts")
-    if isinstance(accounts, dict):
-        mode = strat.get("ctrader_mode", "demo")
-        account_cfg = accounts.get(mode)
-        if not isinstance(account_cfg, dict):
-            raise ValueError(
-                f"[{strategy_id}] ctrader_mode='{mode}' 이지만 "
-                f"ctrader_accounts.{mode} 설정이 없습니다."
-            )
-        result = dict(account_cfg)
-        if "ctrader_lot_size" in strat:
-            result["ctrader_lot_size"] = strat["ctrader_lot_size"]
-        return result
-    return {
-        k: strat[k]
-        for k in ("ctrader_account_id", "ctrader_env", "ctrader_symbol_id", "ctrader_lot_size")
-        if k in strat
-    }
+    return {}
 
 
 def is_alerts_enabled(strategy_id: str) -> bool:
