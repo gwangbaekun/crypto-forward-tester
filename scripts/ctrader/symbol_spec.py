@@ -15,9 +15,8 @@ def main():
     ap.add_argument("--ctid", type=int, required=True)
     ap.add_argument("--is-live", choices=["true", "false"], required=True)
     ap.add_argument("--symbol", required=True)
-    ap.add_argument("--timeout", type=float, required=True)
     a = ap.parse_args()
-    spec = F.spec(a.ctid, a.is_live == "true", a.symbol, a.timeout)
+    spec = F.spec(a.ctid, a.is_live == "true", a.symbol)
     print(json.dumps(spec, ensure_ascii=False, indent=1))
 
 

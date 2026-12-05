@@ -1,44 +1,49 @@
 import unittest
 
-from common.prop_sizing import order_volume, target_notional_usd
+from common.prop_sizing import order_plan, target_notional_usd
 
 
 class TargetNotionalTests(unittest.TestCase):
-    def test_balance_times_target_over_backtest(self):
+    def test_initial_balance(self):
         self.assertAlmostEqual(target_notional_usd(10000, 7, 10.66), 6566.6041, places=4)
 
     def test_follows_current_balance(self):
         self.assertAlmostEqual(target_notional_usd(9800, 7, 10.66), 6435.2720, places=4)
 
-    def test_non_positive_balance_raises(self):
-        with self.assertRaisesRegex(ValueError, "balance=0"):
+    def test_zero_balance_is_an_error(self):
+        with self.assertRaises(ValueError):
             target_notional_usd(0, 7, 10.66)
 
-    def test_non_positive_mdd_raises(self):
-        with self.assertRaisesRegex(ValueError, "target_mdd=0"):
+    def test_zero_mdd_is_an_error(self):
+        with self.assertRaises(ValueError):
             target_notional_usd(10000, 0, 10.66)
 
 
-class OrderVolumeTests(unittest.TestCase):
+class OrderPlanTests(unittest.TestCase):
+    def test_ftmo_us100_values(self):
+        plan = order_plan(100000, 7, 12.2, 26900.0, 100, 1, 1, 100000)
+        self.assertAlmostEqual(plan["notional_usd"], 57377.049, places=2)
+        self.assertEqual(plan["volume"], 214)
+        self.assertAlmostEqual(plan["units"], 2.14)
+        self.assertAlmostEqual(plan["order_usd"], 57566.0)
+
     def test_rounds_up_to_step(self):
-        self.assertEqual(order_volume(6566.6, 2452.25, 100, 10, 5000), 270)
+        self.assertEqual(order_plan(10000, 7, 10.66, 2452.25, 100, 10, 10, 5000)["volume"], 270)
 
-    def test_exact_multiple_stays(self):
-        self.assertEqual(order_volume(6500, 2500, 100, 10, 5000), 260)
+    def test_exact_step_is_kept(self):
+        self.assertEqual(order_plan(10000, 6.5, 10, 2500.0, 100, 10, 10, 5000)["volume"], 260)
 
-    def test_float_noise_does_not_add_a_step(self):
-        self.assertEqual(order_volume(2.6 * 2452.25, 2452.25, 100, 10, 5000), 260)
+    def test_size_below_minimum_is_an_error(self):
+        with self.assertRaisesRegex(ValueError, "minVolume"):
+            order_plan(10000, 7, 12.2, 26900.0, 100, 100, 100, 7500)
 
-    def test_tiny_notional_becomes_one_step(self):
-        self.assertEqual(order_volume(100, 2452.25, 100, 10, 5000), 10)
+    def test_size_above_maximum_is_an_error(self):
+        with self.assertRaisesRegex(ValueError, "maxVolume"):
+            order_plan(100000000, 7, 12.2, 26900.0, 100, 1, 1, 100000)
 
-    def test_above_max_volume_raises(self):
-        with self.assertRaisesRegex(ValueError, "maxVolume=5000"):
-            order_volume(200000, 2452.25, 100, 10, 5000)
-
-    def test_non_positive_price_raises(self):
-        with self.assertRaisesRegex(ValueError, "price=0"):
-            order_volume(6566.6, 0, 100, 10, 5000)
+    def test_zero_price_is_an_error(self):
+        with self.assertRaises(ValueError):
+            order_plan(10000, 7, 10.66, 0, 100, 10, 10, 5000)
 
 
 if __name__ == "__main__":

@@ -10,9 +10,9 @@ from common import ctrader_onboard
 CONFIG = {
     "ctrader_account_id": 49204299,
     "ctrader_env": "live",
-    "ctrader_symbol_id": 323,
-    "ctrader_units_per_lot": 100,
-    "ctrader_notional_usd": 5000.0,
+    "ctrader_symbol": "ETHUSD",
+    "ctrader_target_mdd": 7,
+    "ctrader_backtest_mdd": 14,
 }
 
 POSITION = {"positionId": 777, "volume": 10}
@@ -36,6 +36,7 @@ BASE = {
     "snapshots": [[], [POSITION], []],
     "symbol": _symbol(10, 100000),
     "price": 2500.0,
+    "quote": {"volume": 200, "notional_usd": 5000.0},
     "token": "access",
     "reason": None,
 }
@@ -72,19 +73,18 @@ class OnboardAccountTests(unittest.TestCase):
             stack.enter_context(mock.patch.dict(os.environ, {"CTRADER_CLIENT_ID": "cid", "CTRADER_CLIENT_SECRET": "secret"}))
             stack.enter_context(mock.patch("common.ctrader_token_store.get_tokens", return_value=(scenario["token"], "")))
             stack.enter_context(mock.patch("features.strategy.common.config_loader.get_ctrader_config", return_value=scenario["config"]))
-            stack.enter_context(mock.patch("features.strategy.common.config_loader.get_master_config", return_value={"spot_perp_cvd": {"symbol": "ETHUSDT"}}))
             stack.enter_context(mock.patch("common.ctrader_executor.get_executor_unavailable_reason", return_value=scenario["reason"]))
-            stack.enter_context(mock.patch("common.ctrader_executor.get_executor", self.get_executor))
-            stack.enter_context(mock.patch("features.ctrader.router._market_price", mock.AsyncMock(return_value=scenario["price"])))
+            stack.enter_context(mock.patch("common.ctrader_sizing.symbol_id", return_value=323))
+            stack.enter_context(mock.patch("common.ctrader_sizing.executor_for", self.get_executor))
+            stack.enter_context(mock.patch("common.ctrader_sizing.last_price", return_value=scenario["price"]))
+            stack.enter_context(mock.patch("common.ctrader_sizing.quote", side_effect=[scenario["quote"]]))
             stack.enter_context(mock.patch.object(ctrader_onboard, "_fetch_trader_and_symbol", side_effect=infos))
             stack.enter_context(mock.patch("asyncio.sleep", mock.AsyncMock()))
             self.result = asyncio.run(ctrader_onboard.run_onboard("spot_perp_cvd"))
 
     def test_round_trip_uses_strategy_config_and_min_volume(self):
         self._run(BASE)
-        self.get_executor.assert_called_once_with(
-            account_id=49204299, env="live", symbol_id=323, units_per_lot=100, notional_usd=5000.0,
-        )
+        self.get_executor.assert_called_once_with(CONFIG)
         self.assertEqual(self.executor.opened, [{"symbol": "", "side": "long", "volume": 10}])
         self.assertEqual(self.executor.closed, [{"position_id": 777, "volume": 10}])
         self.assertEqual(self.result["volume"], 200)
@@ -109,20 +109,9 @@ class OnboardAccountTests(unittest.TestCase):
             self._run(dict(BASE, snapshots=[[POSITION]]))
         self.assertEqual(self.executor.opened, [])
 
-    def test_non_positive_price_blocks_order(self):
-        with self.assertRaisesRegex(RuntimeError, "현재가 조회 실패"):
-            self._run(dict(BASE, price=0.0, snapshots=[[]]))
-        self.assertEqual(self.executor.opened, [])
-
-    def test_missing_notional_raises_before_order(self):
-        config = dict(CONFIG, ctrader_notional_usd=None)
-        with self.assertRaises(TypeError):
-            self._run(dict(BASE, config=config, snapshots=[[]]))
-        self.assertEqual(self.executor.opened, [])
-
-    def test_volume_below_min_volume_blocks_order(self):
-        with self.assertRaisesRegex(RuntimeError, "minVolume=1000"):
-            self._run(dict(BASE, symbol=_symbol(1000, 100000), snapshots=[[]]))
+    def test_quote_error_blocks_order(self):
+        with self.assertRaisesRegex(ValueError, "minVolume=1000"):
+            self._run(dict(BASE, quote=ValueError("원하는 수량 200.00 가 minVolume=1000 보다 작다"), snapshots=[[]]))
         self.assertEqual(self.executor.opened, [])
 
     def test_missing_position_after_open_raises(self):

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import asyncio
 import datetime as dt
-import functools
 import threading
 import time
 from zoneinfo import ZoneInfo
@@ -10,14 +9,7 @@ from zoneinfo import ZoneInfo
 from features.strategy.nas100_cellophane_data import ctrader_feed
 
 DAY = 86400
-SPEC_TIMEOUT = 60.0
 LAST = {}
-
-
-@functools.lru_cache(maxsize=None)
-def spec(ctid, is_live, symbol_name):
-    out = ctrader_feed.spec(ctid, is_live, symbol_name, SPEC_TIMEOUT)
-    return out
 
 
 def week_second(ts, time_zone):
@@ -35,7 +27,7 @@ def in_schedule(symbol_spec, ts):
 
 def is_open(price, ts):
     name = price["symbol_name"]
-    out = in_schedule(spec(int(price["ctid"]), bool(price["is_live"]), name), ts)
+    out = in_schedule(ctrader_feed.spec(int(price["ctid"]), bool(price["is_live"]), name), ts)
     if name not in LAST or LAST[name] != out:
         word = "열림" if out else "닫힘. 봉을 요청하지 않는다"
         print(f"[price_buffer] {name} 장 {word} (cTrader 거래 시간표)")

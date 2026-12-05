@@ -1,6 +1,7 @@
 import asyncio
 import concurrent.futures
 import os
+import time
 
 
 def _fetch_trader_and_symbol(account_id: int, symbol_id: int, is_live: bool,
@@ -127,18 +128,14 @@ def _symbol_spec(sym) -> dict:
 
 
 async def run_onboard(strategy: str) -> dict:
-    from common.ctrader_executor import get_executor, get_executor_unavailable_reason
+    from common import ctrader_sizing
+    from common.ctrader_executor import get_executor_unavailable_reason
     from common.ctrader_token_store import get_tokens
-    from features.ctrader.router import _market_price
-    from features.strategy.common.config_loader import get_ctrader_config, get_master_config
+    from features.strategy.common.config_loader import get_ctrader_config
 
     cfg = get_ctrader_config(strategy)
-    symbol = get_master_config()[strategy]["symbol"]
     account_id = cfg["ctrader_account_id"]
     env = cfg["ctrader_env"]
-    symbol_id = cfg["ctrader_symbol_id"]
-    units_per_lot = cfg["ctrader_units_per_lot"]
-    notional = cfg["ctrader_notional_usd"]
 
     client_id = os.environ["CTRADER_CLIENT_ID"].strip()
     client_secret = os.environ["CTRADER_CLIENT_SECRET"].strip()
@@ -146,13 +143,11 @@ async def run_onboard(strategy: str) -> dict:
     if not access_token:
         raise RuntimeError("DB 에 cTrader access token 이 없다")
 
+    symbol_id = await asyncio.to_thread(ctrader_sizing.symbol_id, cfg)
     reason = get_executor_unavailable_reason(account_id=account_id, symbol_id=symbol_id)
     if reason:
         raise RuntimeError(reason)
-    ex = get_executor(
-        account_id=account_id, env=env, symbol_id=symbol_id,
-        units_per_lot=units_per_lot, notional_usd=notional,
-    )
+    ex = await asyncio.to_thread(ctrader_sizing.executor_for, cfg)
 
     before = await _open_positions(ex)
     if before:
@@ -167,12 +162,9 @@ async def run_onboard(strategy: str) -> dict:
     bal_before = _balance(info_before)
     sym = info_before["symbol"]
 
-    price = await _market_price(symbol)
-    if price <= 0:
-        raise RuntimeError(f"{symbol} 현재가 조회 실패")
-    volume = int(notional / price * units_per_lot)
-    if volume < sym.minVolume or volume > sym.maxVolume:
-        raise RuntimeError(f"volume={volume} 가 minVolume={sym.minVolume}~maxVolume={sym.maxVolume} 밖")
+    price = await asyncio.to_thread(ctrader_sizing.last_price, cfg, time.time())
+    quote = await asyncio.to_thread(ctrader_sizing.quote, cfg, price)
+    volume = quote["volume"]
 
     open_result = await ex.open_position(symbol="", side="long", volume=sym.minVolume)
     await asyncio.sleep(3)
@@ -202,8 +194,7 @@ async def run_onboard(strategy: str) -> dict:
         "env": env,
         "symbol_id": symbol_id,
         "symbol_spec": _symbol_spec(sym),
-        "units_per_lot": units_per_lot,
-        "notional_usd": notional,
+        "notional_usd": quote["notional_usd"],
         "price": price,
         "volume": volume,
         "lots": volume / sym.lotSize,

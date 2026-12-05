@@ -164,8 +164,6 @@ oi_cvd_surge:
   binance_live: true
   binance_leverage: 3
   ctrader_live: false
-  ctrader_account: "49204299"
-  ctrader_backtest_mdd: 20
   tick:
     module: features.strategy.oi_cvd_surge.forward_test_runner
     fn: get_state
@@ -203,9 +201,7 @@ spot_perp_cvd:
   discord_alerts: false
   binance_live: true
   binance_leverage: 9
-  ctrader_live: true
-  ctrader_account: "49204299"
-  ctrader_backtest_mdd: 10.66
+  ctrader_live: false
   tick:
     module: features.strategy.spot_perp_cvd.forward_test_runner
     fn: get_state
@@ -384,6 +380,9 @@ cmeopt_dgs10_nas100_cellophane_a:
   discord_alerts: false
   binance_live: false
   ctrader_live: false
+  ctrader_account: "49831646"
+  ctrader_symbol: "US100.cash"
+  ctrader_backtest_mdd: 12.2
   price_buffer: {source: yfinance, symbol: "NQ=F"}
   tick:
     module: features.strategy.cmeopt_dgs10_nas100_cellophane_a.forward_test_runner

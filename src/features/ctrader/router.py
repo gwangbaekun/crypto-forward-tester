@@ -156,84 +156,61 @@ def _required_env() -> tuple[str, str, str]:
 # ── 전략별 수동 주문 (대시보드 버튼) ─────────────────────────────────────────
 
 
-def _executor_for(strategy: str):
-    """전략 설정으로 executor 를 만든다. (executor, config, 불가 사유) 반환."""
+async def _executor_for(strategy: str):
+    import asyncio
+    from common import ctrader_sizing
+    from common.ctrader_executor import get_executor_unavailable_reason
     from features.strategy.common.config_loader import get_ctrader_config
-    from common.ctrader_executor import get_executor, get_executor_unavailable_reason
 
     cfg = get_ctrader_config(strategy)
     if not cfg:
         return None, {}, f"'{strategy}' 에 cTrader 설정이 없습니다."
-    reason = get_executor_unavailable_reason(
-        account_id=cfg.get("ctrader_account_id"),
-        symbol_id=cfg.get("ctrader_symbol_id"),
-    )
+    symbol_id = await asyncio.to_thread(ctrader_sizing.symbol_id, cfg)
+    reason = get_executor_unavailable_reason(account_id=cfg["ctrader_account_id"], symbol_id=symbol_id)
     if reason:
         return None, cfg, reason
-    ex = get_executor(
-        account_id=cfg.get("ctrader_account_id"),
-        env=cfg.get("ctrader_env"),
-        symbol_id=cfg.get("ctrader_symbol_id"),
-        lot_size=cfg.get("ctrader_lot_size"),
-        units_per_lot=cfg.get("ctrader_units_per_lot"),
-        notional_usd=cfg.get("ctrader_notional_usd"),
-    )
+    ex = await asyncio.to_thread(ctrader_sizing.executor_for, cfg)
     return ex, cfg, None
 
 
-async def _market_price(symbol: str) -> float:
-    from common.binance_executor import get_executor as get_binance
-    ex = get_binance()
-    if not ex:
-        return 0.0
-    return float(await ex.get_market_price(symbol) or 0)
+async def _quote(cfg: dict) -> dict:
+    import asyncio
+    import time
+    from common import ctrader_sizing
+
+    price = await asyncio.to_thread(ctrader_sizing.last_price, cfg, time.time())
+    out = await asyncio.to_thread(ctrader_sizing.quote, cfg, price)
+    return out
 
 
 @router.get("/order/status")
-async def ctrader_order_status(
-    strategy: str = Query(...),
-    symbol: str = Query("BTCUSDT"),
-):
-    """준비 상태 + 현재가 + 지금 누르면 나갈 volume. 주문은 내지 않는다."""
-    ex, cfg, reason = _executor_for(strategy)
-    price    = await _market_price(symbol)
-    notional = cfg.get("ctrader_notional_usd")
-    upl      = cfg.get("ctrader_units_per_lot") or 1
-    volume   = int(notional / price * upl) if (notional and price > 0) else None
+async def ctrader_order_status(strategy: str = Query(...)):
+    from features.strategy.common.config_loader import get_ctrader_config
+
+    try:
+        quote = await _quote(get_ctrader_config(strategy))
+        ex, _cfg, reason = await _executor_for(strategy)
+    except Exception as e:
+        return JSONResponse({"ready": False, "reason": f"{type(e).__name__}: {e}", "strategy": strategy})
     last_fill = ex.get_last_fill() if ex else None
-    return JSONResponse({
-        "ready":        ex is not None,
-        "reason":       reason,
-        "strategy":     strategy,
-        "account_id":   cfg.get("ctrader_account_id"),
-        "env":          cfg.get("ctrader_env"),
-        "symbol_id":    cfg.get("ctrader_symbol_id"),
-        "notional_usd": notional,
-        "price":        price,
-        "volume":       volume,
-        "initial_balance": cfg["ctrader_initial_balance"],
-        "target_mdd":      cfg["ctrader_target_mdd"],
-        "backtest_mdd":    cfg["ctrader_backtest_mdd"],
-        "units_per_lot":   cfg["ctrader_units_per_lot"],
-        "last_fill":       last_fill,
-    })
+    return JSONResponse({**quote, "ready": ex is not None, "reason": reason, "strategy": strategy, "last_fill": last_fill})
 
 
 @router.post("/order")
 async def ctrader_order(
     strategy: str = Query(...),
     side: str = Query(..., pattern="^(long|short)$"),
-    symbol: str = Query("BTCUSDT"),
     volume: int = Query(default=0, ge=0),
 ):
-    """수동 진입. volume 을 주면 그 값으로, 없으면 전략 설정 사이징으로 나간다."""
-    ex, _cfg, reason = _executor_for(strategy)
+    import asyncio
+    import time
+    from common import ctrader_sizing
+
+    ex, cfg, reason = await _executor_for(strategy)
     if ex is None:
         return JSONResponse({"ok": False, "error": reason}, status_code=503)
-    price = await _market_price(symbol)
-    if price <= 0:
-        return JSONResponse({"ok": False, "error": "현재가 조회 실패"}, status_code=502)
-    result = await ex.open_position(symbol, side, price, volume=volume or None)
+    price = await asyncio.to_thread(ctrader_sizing.last_price, cfg, time.time())
+    result = await ex.open_position(cfg["ctrader_symbol"], side, price, volume=volume or None)
     if result is None:
         return JSONResponse({"ok": False, "error": "주문 실패 — 서버 로그 확인"}, status_code=502)
     return JSONResponse({"ok": True, "side": side, "price": price, "result": result})
@@ -243,13 +220,14 @@ async def ctrader_order(
 async def ctrader_order_close(
     strategy: str = Query(...),
     side: str = Query(..., pattern="^(long|short)$"),
-    symbol: str = Query("BTCUSDT"),
 ):
-    """수동 청산."""
-    ex, cfg, reason = _executor_for(strategy)
+    import asyncio
+    from common import ctrader_sizing
+
+    ex, cfg, reason = await _executor_for(strategy)
     if ex is None:
         return JSONResponse({"ok": False, "error": reason}, status_code=503)
-    result = await ex.close_position(symbol, side)
+    result = await ex.close_position(cfg["ctrader_symbol"], side)
     if result is None:
         return JSONResponse({"ok": False, "error": "청산 실패 — 서버 로그 확인"}, status_code=502)
     from common.ctrader_deals import verify_position
@@ -257,8 +235,8 @@ async def ctrader_order_close(
         check = await verify_position(
             account_id=cfg["ctrader_account_id"],
             env=cfg["ctrader_env"],
-            symbol_id=cfg["ctrader_symbol_id"],
-            units_per_lot=cfg["ctrader_units_per_lot"],
+            symbol_id=await asyncio.to_thread(ctrader_sizing.symbol_id, cfg),
+            units_per_lot=await asyncio.to_thread(ctrader_sizing.lot_size, cfg),
             position_id=result["positionId"],
         )
     except RuntimeError as e:

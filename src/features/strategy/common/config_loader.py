@@ -153,21 +153,12 @@ def get_ctrader_config(strategy_id: str) -> dict:
                 f"[{strategy_id}] ctrader_account='{key}' 가 "
                 f"ctrader_accounts.yaml 에 없습니다."
             )
-        balance      = acct.get("initial_balance")
-        target_mdd   = acct.get("target_mdd")
-        backtest_mdd = strat.get("ctrader_backtest_mdd")
-        notional = None
-        if balance and target_mdd and backtest_mdd:
-            notional = float(balance) * float(target_mdd) / float(backtest_mdd)
         return {
-            "ctrader_account_id":    int(key),
-            "ctrader_env":           acct.get("env"),
-            "ctrader_symbol_id":     acct.get("symbol_id"),
-            "ctrader_units_per_lot": acct.get("units_per_lot"),
-            "ctrader_notional_usd":  notional,
-            "ctrader_initial_balance": balance,
-            "ctrader_target_mdd":      target_mdd,
-            "ctrader_backtest_mdd":    backtest_mdd,
+            "ctrader_account_id":   int(key),
+            "ctrader_env":          acct["env"],
+            "ctrader_symbol":       strat["ctrader_symbol"],
+            "ctrader_target_mdd":   acct["target_mdd"],
+            "ctrader_backtest_mdd": strat["ctrader_backtest_mdd"],
         }
 
     accounts = strat.get("ctrader_accounts")

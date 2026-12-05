@@ -67,11 +67,47 @@
         </div>
     </div>
 
+    <div class="card">
+        <div class="step-label">cTrader sizing</div>
+        <div class="card-header">
+            <span id="ct-label" style="font-size:0.75rem;color:var(--text-secondary);">—</span>
+            <button type="button" onclick="refreshSizing()" style="font-size:0.72rem;padding:3px 8px;">Refresh</button>
+        </div>
+        <div id="ct-status" style="font-size:0.8rem;margin:8px 0;color:var(--text-secondary);">—</div>
+    </div>
+
 </div>
 
 <script>
 (function() {
     var SYMBOL = 'NAS100';
+
+    function refreshSizing() {
+        var label = document.getElementById('ct-label');
+        var box   = document.getElementById('ct-status');
+        box.textContent = 'Fetching…';
+        fetch('/auth/ctrader/order/status?strategy=cmeopt_dgs10_nas100_cellophane_a', { cache: 'no-store' })
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+                if (d.volume == null) {
+                    label.textContent = 'Error';
+                    box.textContent = d.reason;
+                    return;
+                }
+                label.textContent = (d.env || '').toUpperCase() + ' · account ' + d.account_id + (d.ready ? '' : ' · ' + d.reason);
+                box.innerHTML =
+                    'symbol ' + d.symbol + ' (id ' + d.symbol_id + ')' +
+                    '<br>balance ' + Number(d.balance).toLocaleString() +
+                    '<br>target_mdd ' + d.target_mdd +
+                    '<br>backtest_mdd ' + d.backtest_mdd +
+                    '<br>notional ' + Number(d.notional_usd).toLocaleString() +
+                    '<br>price ' + _fmtPrice(d.price) +
+                    '<br>lot_size ' + d.lot_size + ' · step ' + d.step_volume + ' · min ' + d.min_volume + ' · max ' + d.max_volume +
+                    '<br>volume <strong>' + d.volume + '</strong> = ' + d.units + ' units = ' + _fmtPrice(d.order_usd);
+            })
+            .catch(function(e) { box.textContent = '조회 실패: ' + e; });
+    }
+    window.refreshSizing = refreshSizing;
     var timer = null;
     var running = false;
 
@@ -135,6 +171,7 @@
         document.getElementById('m-decay').textContent = sig.decay == null ? '—' : String(sig.decay);
     }
 
+    refreshSizing();
     if (window.CELLOPHANE_MONITORING_START !== false) {
         toggleMonitor();
     } else {

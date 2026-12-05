@@ -393,13 +393,14 @@
                 var f = d.last_fill;
                 box.innerHTML =
                     (d.ready ? '' : '⚠️ ' + d.reason + '<br>') +
-                    'balance ' + Number(d.initial_balance).toLocaleString() +
+                    'symbol ' + d.symbol + ' (id ' + d.symbol_id + ')' +
+                    '<br>balance ' + Number(d.balance).toLocaleString() +
                     '<br>target_mdd ' + d.target_mdd +
                     '<br>backtest_mdd ' + d.backtest_mdd +
-                    '<br>notional ' + Number(d.notional_usd || 0).toLocaleString() +
+                    '<br>notional ' + Number(d.notional_usd).toLocaleString() +
                     '<br>price ' + _fmtPrice(d.price) +
-                    '<br>units_per_lot ' + d.units_per_lot +
-                    '<br>volume <strong>' + (d.volume != null ? d.volume : '—') + '</strong>' +
+                    '<br>lot_size ' + d.lot_size + ' · step ' + d.step_volume + ' · min ' + d.min_volume + ' · max ' + d.max_volume +
+                    '<br>volume <strong>' + d.volume + '</strong> = ' + d.units + ' units = ' + _fmtPrice(d.order_usd) +
                     '<hr style="border:none;border-top:1px solid var(--border, #333);margin:6px 0;">' +
                     'last fill ' + (f
                         ? 'positionId ' + f.positionId + '<br>volume ' + (f.volume != null ? f.volume : '—') + ' @ ' + f.price

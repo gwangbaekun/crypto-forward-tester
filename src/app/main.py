@@ -103,6 +103,43 @@ async def _ctrader_token_healthcheck() -> None:
             print(f"[cTrader][healthcheck]    enabled '{firm}' account={acc_id} → {mark}")
     except Exception as e:
         print(f"[cTrader][healthcheck] 예외: {e}")
+        return
+    await _ctrader_symbol_warmup()
+
+
+async def _ctrader_symbol_warmup() -> None:
+    from common import ctrader_sizing
+    from common.ctrader_executor import _tg
+    from features.strategy.common.config_loader import get_ctrader_config, get_enabled_strategies
+    from features.strategy.nas100_cellophane_data import ctrader_feed
+
+    accounts = {}
+    for key, strat in get_enabled_strategies().items():
+        if "ctrader_account" not in strat:
+            continue
+        try:
+            cfg = get_ctrader_config(key)
+            s = await asyncio.to_thread(ctrader_sizing.spec, cfg)
+        except Exception as e:
+            msg = f"[cTrader][warmup] ❌ {key}: 종목 명세를 받지 못했다 ({type(e).__name__}: {e})"
+            print(msg)
+            _tg(msg)
+            continue
+        line = (f"{key}: {cfg['ctrader_symbol']} id={s['symbolId']} lotSize={s['lotSize']} step={s['stepVolume']} "
+                f"min={s['minVolume']} max={s['maxVolume']}")
+        accounts.setdefault((cfg["ctrader_account_id"], cfg["ctrader_env"]), []).append(line)
+
+    for (account_id, env), lines in accounts.items():
+        try:
+            balance = await asyncio.to_thread(ctrader_feed.balance, account_id, env == "live", ctrader_sizing.TIMEOUT)
+        except Exception as e:
+            msg = f"[cTrader][warmup] ❌ 계좌 {account_id} ({env}): 잔고를 받지 못했다 ({type(e).__name__}: {e})"
+            print(msg)
+            _tg(msg)
+            continue
+        msg = "\n".join([f"[cTrader][warmup] ✅ 계좌 {account_id} ({env}) 연결됨 · 잔고 {balance:,.2f}"] + lines)
+        print(msg)
+        _tg(msg)
 
 
 _VALUE_SCAN_POLL_SEC = 600

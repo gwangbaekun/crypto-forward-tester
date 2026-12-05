@@ -28,7 +28,6 @@ import httpx
 from twisted.python.failure import Failure
 from ctrader_open_api.messages.OpenApiMessages_pb2 import ProtoOASymbolByIdReq, ProtoOASymbolByIdRes
 from common.ctrader_token_store import get_tokens, save_tokens
-from common.prop_sizing import order_volume
 
 
 def _tg(msg: str) -> None:
@@ -133,7 +132,7 @@ class CTraderExecutor:
         symbol_id: Optional[int] = None,
         lot_size: Optional[float] = None,
         units_per_lot: Optional[int] = None,
-        notional_usd: Optional[float] = None,
+        sizing: Optional[dict] = None,
     ) -> None:
         self._client_id     = os.environ.get("CTRADER_CLIENT_ID", "").strip()
         self._client_secret = os.environ.get("CTRADER_CLIENT_SECRET", "").strip()
@@ -145,7 +144,7 @@ class CTraderExecutor:
         self._symbol_id     = symbol_id or 0
         self._lot_size      = lot_size or 0.01
         self._units_per_lot = units_per_lot if units_per_lot and units_per_lot > 0 else 1
-        self._notional_usd  = float(notional_usd) if notional_usd else None
+        self._sizing        = sizing
         self._is_live       = self._env == "live"
 
         self._client: Any                              = None
@@ -528,15 +527,13 @@ class CTraderExecutor:
 
         if volume is not None and volume > 0:
             print(f"[cTrader] 볼륨 직접 지정: volume={volume}")
-        elif self._notional_usd and current_price > 0:
-            spec = await self._fetch_symbol_spec()
-            volume = order_volume(
-                self._notional_usd, current_price, self._units_per_lot,
-                spec["step_volume"], spec["max_volume"],
-            )
+        elif self._sizing:
+            from common import ctrader_sizing
+            q = await asyncio.to_thread(ctrader_sizing.quote, self._sizing, current_price)
+            volume = q["volume"]
             print(
-                f"[cTrader] 사이징: ${self._notional_usd:,.0f} / {current_price:,.2f} "
-                f"-> volume={volume}"
+                f"[cTrader] 사이징: 잔고 ${q['balance']:,.2f} × {q['target_mdd']} ÷ {q['backtest_mdd']} "
+                f"= ${q['notional_usd']:,.0f} / {current_price:,.2f} -> volume={volume} (${q['order_usd']:,.0f})"
             )
         else:
             volume = _lots_to_volume(self._lot_size, self._units_per_lot)
@@ -882,7 +879,7 @@ def get_executor(
     symbol_id: Optional[int] = None,
     lot_size: Optional[float] = None,
     units_per_lot: Optional[int] = None,
-    notional_usd: Optional[float] = None,
+    sizing: Optional[dict] = None,
 ) -> Optional[CTraderExecutor]:
     if get_executor_unavailable_reason(account_id=account_id, symbol_id=symbol_id):
         return None
@@ -897,7 +894,7 @@ def get_executor(
             symbol_id=_symbol_id,
             lot_size=lot_size,
             units_per_lot=units_per_lot,
-            notional_usd=notional_usd,
+            sizing=sizing,
         )
         print(f"[cTrader] 새 executor 생성 — account={_account_id} env={env or 'env_default'} symbol={_symbol_id}")
     return _executors[_account_id]

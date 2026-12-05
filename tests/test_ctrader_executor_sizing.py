@@ -9,82 +9,68 @@ from common import ctrader_executor
 
 ENV = {"CTRADER_CLIENT_ID": "cid", "CTRADER_CLIENT_SECRET": "secret"}
 
-ETH_SPEC = {"symbol_spec": {"step_volume": 10, "max_volume": 5000}}
+SIZING = {"ctrader_account_id": 49831646, "ctrader_env": "live", "ctrader_symbol": "US100.cash", "ctrader_target_mdd": 7,
+          "ctrader_backtest_mdd": 12.2}
 
-FILL = {"avgPrice": 2452.25, "positionId": 1}
+QUOTE = {"balance": 100000.0, "target_mdd": 7, "backtest_mdd": 12.2, "notional_usd": 57377.05, "volume": 214,
+         "order_usd": 57566.0}
+
+FILL = {"avgPrice": 26900.0, "positionId": 1}
 
 
-def _executor(notional_usd, responses):
-    with mock.patch.dict(os.environ, ENV), \
+def _executor(sizing, responses, env=ENV):
+    with mock.patch.dict(os.environ, env), \
             mock.patch.object(ctrader_executor, "get_tokens", return_value=("access", "refresh")), \
             mock.patch.object(ctrader_executor, "_ensure_reactor", return_value=mock.Mock()):
-        ex = ctrader_executor.CTraderExecutor(
-            account_id=49204299, env="live", symbol_id=323, units_per_lot=100, notional_usd=notional_usd,
-        )
+        ex = ctrader_executor.CTraderExecutor(account_id=49831646, env="live", symbol_id=275, units_per_lot=100, sizing=sizing)
     ex._send_and_wait = mock.Mock(side_effect=responses)
     return ex
 
 
-def _sent_request(ex):
-    req = ex._send_and_wait.call_args.args[0]
-    return req
+def _open(ex, quote, side="long", volume=None):
+    with mock.patch("common.ctrader_sizing.quote", quote):
+        out = asyncio.run(ex.open_position("US100.cash", side, 26900.0, volume=volume))
+    return out
 
 
 class OpenPositionSizingTests(unittest.TestCase):
-    def test_reads_broker_spec_then_rounds_up_to_step(self):
-        ex = _executor(6566.6, [ETH_SPEC, FILL])
-        asyncio.run(ex.open_position("ETHUSDT", "long", 2452.25))
-        spec_req = ex._send_and_wait.call_args_list[0].args[0]
-        self.assertEqual(type(spec_req).__name__, "ProtoOASymbolByIdReq")
-        self.assertEqual(list(spec_req.symbolId), [323])
-        self.assertEqual(_sent_request(ex).volume, 270)
+    def test_volume_comes_from_the_live_quote(self):
+        ex = _executor(SIZING, [FILL])
+        quote = mock.Mock(return_value=QUOTE)
+        _open(ex, quote)
+        quote.assert_called_once_with(SIZING, 26900.0)
+        self.assertEqual(ex._send_and_wait.call_args.args[0].volume, 214)
 
-    def test_uses_step_from_broker(self):
-        ex = _executor(6566.6, [{"symbol_spec": {"step_volume": 100, "max_volume": 100000}}, FILL])
-        asyncio.run(ex.open_position("ETHUSDT", "long", 2452.25))
-        self.assertEqual(_sent_request(ex).volume, 300)
-
-    def test_spec_failure_raises_before_order(self):
-        ex = _executor(6566.6, [None])
-        with self.assertRaisesRegex(RuntimeError, "symbol spec 조회 실패"):
-            asyncio.run(ex.open_position("ETHUSDT", "long", 2452.25))
-        self.assertEqual(ex._send_and_wait.call_count, 1)
-
-    def test_above_broker_max_raises_before_order(self):
-        ex = _executor(200000, [ETH_SPEC])
-        with self.assertRaisesRegex(ValueError, "maxVolume=5000"):
-            asyncio.run(ex.open_position("ETHUSDT", "long", 2452.25))
-        self.assertEqual(ex._send_and_wait.call_count, 1)
+    def test_quote_error_raises_before_order(self):
+        ex = _executor(SIZING, [FILL])
+        with self.assertRaisesRegex(ValueError, "minVolume"):
+            _open(ex, mock.Mock(side_effect=ValueError("원하는 수량 21.33 가 minVolume=100 보다 작다")))
+        ex._send_and_wait.assert_not_called()
 
     def test_explicit_volume_is_sent_as_is(self):
-        ex = _executor(6566.6, [FILL])
-        asyncio.run(ex.open_position("ETHUSDT", "long", 2452.25, volume=10))
-        self.assertEqual(ex._send_and_wait.call_count, 1)
-        self.assertEqual(_sent_request(ex).volume, 10)
+        ex = _executor(SIZING, [FILL])
+        quote = mock.Mock(return_value=QUOTE)
+        _open(ex, quote, volume=10)
+        quote.assert_not_called()
+        self.assertEqual(ex._send_and_wait.call_args.args[0].volume, 10)
 
-    def test_without_notional_uses_lot_size(self):
+    def test_without_sizing_uses_lot_size(self):
         ex = _executor(None, [FILL])
-        asyncio.run(ex.open_position("ETHUSDT", "long", 2452.25))
-        self.assertEqual(_sent_request(ex).volume, 1)
+        _open(ex, mock.Mock(return_value=QUOTE))
+        self.assertEqual(ex._send_and_wait.call_args.args[0].volume, 1)
 
     def test_order_fields(self):
-        ex = _executor(6566.6, [ETH_SPEC, FILL])
-        asyncio.run(ex.open_position("ETHUSDT", "short", 2452.25))
-        req = _sent_request(ex)
-        self.assertEqual(req.ctidTraderAccountId, 49204299)
-        self.assertEqual(req.symbolId, 323)
+        ex = _executor(SIZING, [FILL])
+        _open(ex, mock.Mock(return_value=QUOTE), side="short")
+        req = ex._send_and_wait.call_args.args[0]
+        self.assertEqual(req.ctidTraderAccountId, 49831646)
+        self.assertEqual(req.symbolId, 275)
         self.assertEqual(req.orderType, ProtoOAOrderType.MARKET)
         self.assertEqual(req.tradeSide, ProtoOATradeSide.SELL)
 
     def test_not_ready_sends_nothing(self):
-        with mock.patch.dict(os.environ, {"CTRADER_CLIENT_ID": "", "CTRADER_CLIENT_SECRET": ""}), \
-                mock.patch.object(ctrader_executor, "get_tokens", return_value=("access", "refresh")), \
-                mock.patch.object(ctrader_executor, "_ensure_reactor", return_value=mock.Mock()):
-            ex = ctrader_executor.CTraderExecutor(
-                account_id=49204299, env="live", symbol_id=323, units_per_lot=100, notional_usd=6566.6,
-            )
-        ex._send_and_wait = mock.Mock()
-        result = asyncio.run(ex.open_position("ETHUSDT", "long", 2452.25))
+        ex = _executor(SIZING, [FILL], env={"CTRADER_CLIENT_ID": "", "CTRADER_CLIENT_SECRET": ""})
+        result = _open(ex, mock.Mock(return_value=QUOTE))
         self.assertIsNone(result)
         ex._send_and_wait.assert_not_called()
 
