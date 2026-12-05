@@ -8,6 +8,7 @@ from common.ctrader_deals import _fetch_symbol_and_deals
 
 
 def main() -> None:
+    from common import ctrader_sizing
     from common.ctrader_token_store import get_tokens
     from features.strategy.common.config_loader import get_ctrader_config
 
@@ -16,8 +17,7 @@ def main() -> None:
     cfg = get_ctrader_config(strategy)
     account_id = cfg["ctrader_account_id"]
     env = cfg["ctrader_env"]
-    symbol_id = cfg["ctrader_symbol_id"]
-    units_per_lot = cfg["ctrader_units_per_lot"]
+    symbol_id = ctrader_sizing.symbol_id(cfg)
 
     client_id = os.environ["CTRADER_CLIENT_ID"].strip()
     client_secret = os.environ["CTRADER_CLIENT_SECRET"].strip()
@@ -34,7 +34,7 @@ def main() -> None:
         from_ms, to_ms,
     )
     sym = result["symbol"]
-    print(f"[deals] strategy={strategy} account={account_id} env={env} symbol_id={symbol_id} units_per_lot(yaml)={units_per_lot}")
+    print(f"[deals] strategy={strategy} account={account_id} env={env} symbol={cfg['ctrader_symbol']} symbol_id={symbol_id}")
     print(
         f"[deals] lotSize={sym.lotSize} minVolume={sym.minVolume} "
         f"stepVolume={sym.stepVolume} maxVolume={sym.maxVolume}"

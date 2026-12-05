@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import pathlib
 import sys
 
@@ -7,16 +8,6 @@ ROOT = pathlib.Path(__file__).parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 TIMEOUT_S = 60
-
-
-def load_env(path):
-    env = {}
-    for line in path.read_text().splitlines():
-        line = line.strip()
-        if line and not line.startswith("#") and "=" in line:
-            k, _, v = line.partition("=")
-            env[k.strip()] = v.strip()
-    return env
 
 
 def run():
@@ -27,8 +18,12 @@ def run():
         ProtoOATraderReq, ProtoOATraderRes)
     from twisted.internet import reactor
 
-    env = load_env(ROOT / ".env")
-    client_id, secret, token = env["CTRADER_CLIENT_ID"], env["CTRADER_CLIENT_SECRET"], env["CTRADER_ACCESS_TOKEN"]
+    from common.ctrader_token_store import get_tokens
+
+    client_id, secret = os.environ["CTRADER_CLIENT_ID"], os.environ["CTRADER_CLIENT_SECRET"]
+    token, _ = get_tokens()
+    if not token:
+        raise RuntimeError("DB 에 cTrader access token 이 없다")
     hosts = {True: EndPoints.PROTOBUF_LIVE_HOST, False: EndPoints.PROTOBUF_DEMO_HOST}
     todo = []
     rows = []
