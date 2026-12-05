@@ -120,6 +120,7 @@ async def log_signal_snapshot(
             ("cvd_higher",     sig.get("cvd_higher")),
             ("cvd_higher_tf",  sig.get("cvd_higher_tf")),
             ("tpsl_mode",      sig.get("tpsl_mode")),
+            ("price_source",   sig.get("price_source")),
         ]:
             if v is not None:
                 entry[k] = v

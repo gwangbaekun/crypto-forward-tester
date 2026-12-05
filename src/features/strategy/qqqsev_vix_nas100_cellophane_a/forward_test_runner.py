@@ -7,49 +7,27 @@ from features.strategy.common.base_realtime_feed import (_execute_verify_notify,
                                                          _signal_cache)
 from features.strategy.common import price_buffer
 from features.strategy.common.signal_logger import log_signal_snapshot
-from features.strategy.nas100_cellophane_data import ctrader_feed
 from features.strategy.nas100_cellophane_data.buffer import Buffer
 
 from .engine import get_engine
 from .signal import CFG, KEY, SHEETS, compute_signal
 
-BAR = ctrader_feed.BAR
-LOOKBACK = 4 * 86400
+BAR = price_buffer.BAR
 PRE_ENTRY_SECONDS = 60.0
 AFTER_CLOSE_SECONDS = 5.0
-WAIT_SECONDS = 60.0
-RETRY_SECONDS = 5.0
 PRICE = CFG["price"]
 BUFFER = Buffer(SHEETS)
-
-
-def price_bars(end_s):
-    out = ctrader_feed.bars(int(PRICE["ctid"]), bool(PRICE["is_live"]), PRICE["symbol_name"], end_s - LOOKBACK, end_s)
-    return out
-
-
-async def bars_at(end_s):
-    while True:
-        bars = await asyncio.to_thread(price_bars, end_s)
-        if bars and bars[-1][0] == end_s - BAR:
-            return bars
-        if time.time() > end_s + WAIT_SECONDS:
-            last = bars[-1][0] if bars else None
-            print(f"[{KEY}] {end_s} 에 끝나는 봉이 없다 (마지막 봉 시작 {last}). 장이 닫힌 것으로 보고 판단하지 않는다")
-            return None
-        await asyncio.sleep(RETRY_SECONDS)
 
 
 async def decide_at(symbol, end_s):
     if not await asyncio.to_thread(price_buffer.is_open, PRICE, end_s - BAR):
         return
     await asyncio.sleep(max(0.0, end_s + AFTER_CLOSE_SECONDS - time.time()))
-    bars = await bars_at(end_s)
-    if bars is None:
-        return
+    bars, source = await price_buffer.bars(KEY, PRICE, end_s)
     await asyncio.to_thread(BUFFER.refresh, end_s)
     prev_s = bars[-2][0] + BAR
     sig = compute_signal(BUFFER, prev_s, end_s)
+    sig["price_source"] = source
     price = bars[-1][4]
     state = {"symbol": symbol, "current_price": price, "signal": sig, "bars": bars, "decision_s": end_s,
              "by_tf": {CFG["entry_tf"]: {"signal": sig}}, "entry_tf": CFG["entry_tf"]}

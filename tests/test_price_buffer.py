@@ -36,3 +36,46 @@ def test_in_schedule(text, expected):
 def test_last_real_bar_is_open():
     assert price_buffer.in_schedule(SPEC, 1796421300) is True
     assert price_buffer.in_schedule(SPEC, 1796421600) is False
+
+
+END = 1796421600
+GOOD = [(END - 600, 1.0, 1.0, 1.0, 1.0, 1.0), (END - 300, 2.0, 2.0, 2.0, 2.0, 1.0)]
+STALE = [(END - 600, 1.0, 1.0, 1.0, 1.0, 1.0)]
+
+
+def run(monkeypatch, primary, backup):
+    import asyncio
+
+    sent = []
+    monkeypatch.setattr(price_buffer, "SOURCE", {})
+    monkeypatch.setattr(price_buffer, "WAIT_SECONDS", -10 ** 12)
+    monkeypatch.setattr(price_buffer, "tag", lambda key: {"source": "yfinance", "symbol": "NQ=F"})
+    monkeypatch.setattr(price_buffer, "ctrader_bars", primary)
+    monkeypatch.setattr(price_buffer, "BACKUP", {"yfinance": backup})
+    monkeypatch.setattr(price_buffer, "telegram", lambda key, text: sent.append(text))
+    out = asyncio.run(price_buffer.bars("s", {}, END))
+    return out, sent
+
+
+def boom(*args):
+    raise RuntimeError("연결 종료")
+
+
+def test_primary_bar_is_used_without_alert(monkeypatch):
+    (bars, source), sent = run(monkeypatch, lambda price, end_s: GOOD, boom)
+    assert (bars, source, sent) == (GOOD, "ctrader", [])
+
+
+def test_backup_is_tried_at_once_when_primary_has_no_bar(monkeypatch):
+    (bars, source), sent = run(monkeypatch, lambda price, end_s: STALE, lambda symbol, end_s: GOOD)
+    assert (bars, source) == (GOOD, "yfinance")
+
+
+def test_backup_is_tried_when_primary_raises(monkeypatch):
+    (bars, source), sent = run(monkeypatch, boom, lambda symbol, end_s: GOOD)
+    assert (bars, source) == (GOOD, "yfinance")
+
+
+def test_error_when_both_have_no_bar(monkeypatch):
+    with pytest.raises(price_buffer.NoBars):
+        run(monkeypatch, lambda price, end_s: STALE, lambda symbol, end_s: STALE)

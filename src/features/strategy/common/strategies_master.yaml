@@ -364,6 +364,7 @@ qqqsev_vix_nas100_cellophane_a:
   discord_alerts: false
   binance_live: false
   ctrader_live: false
+  price_buffer: {source: yfinance, symbol: "NQ=F"}
   tick:
     module: features.strategy.qqqsev_vix_nas100_cellophane_a.forward_test_runner
     fn: get_state
@@ -383,6 +384,7 @@ cmeopt_dgs10_nas100_cellophane_a:
   discord_alerts: false
   binance_live: false
   ctrader_live: false
+  price_buffer: {source: yfinance, symbol: "NQ=F"}
   tick:
     module: features.strategy.cmeopt_dgs10_nas100_cellophane_a.forward_test_runner
     fn: get_state
