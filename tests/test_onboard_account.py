@@ -69,7 +69,8 @@ class OnboardAccountTests(unittest.TestCase):
         self.get_executor = mock.Mock(return_value=self.executor)
         infos = [_info(1000000, scenario["symbol"]), _info(999950, scenario["symbol"])]
         with contextlib.ExitStack() as stack:
-            stack.enter_context(mock.patch.dict(os.environ, {"CTRADER_CLIENT_ID": "cid", "CTRADER_CLIENT_SECRET": "secret", "CTRADER_ACCESS_TOKEN": scenario["token"]}))
+            stack.enter_context(mock.patch.dict(os.environ, {"CTRADER_CLIENT_ID": "cid", "CTRADER_CLIENT_SECRET": "secret"}))
+            stack.enter_context(mock.patch("common.ctrader_token_store.get_tokens", return_value=(scenario["token"], "")))
             stack.enter_context(mock.patch("features.strategy.common.config_loader.get_ctrader_config", return_value=scenario["config"]))
             stack.enter_context(mock.patch("features.strategy.common.config_loader.get_master_config", return_value={"spot_perp_cvd": {"symbol": "ETHUSDT"}}))
             stack.enter_context(mock.patch("common.ctrader_executor.get_executor_unavailable_reason", return_value=scenario["reason"]))
@@ -99,7 +100,7 @@ class OnboardAccountTests(unittest.TestCase):
         self.get_executor.assert_not_called()
 
     def test_missing_access_token_raises_before_executor(self):
-        with self.assertRaisesRegex(RuntimeError, "CTRADER_ACCESS_TOKEN 비어 있음"):
+        with self.assertRaisesRegex(RuntimeError, "DB 에 cTrader access token 이 없다"):
             self._run(dict(BASE, token=""))
         self.get_executor.assert_not_called()
 

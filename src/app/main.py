@@ -64,13 +64,13 @@ async def _ctrader_token_healthcheck() -> None:
 
         client_id     = os.environ.get("CTRADER_CLIENT_ID", "").strip()
         client_secret = os.environ.get("CTRADER_CLIENT_SECRET", "").strip()
-        db_at, _db_rt = get_tokens()
-        env_at = os.environ.get("CTRADER_ACCESS_TOKEN", "").strip()
-        access_token = db_at or env_at
-        source = "DB" if db_at else ("env" if env_at else "none")
+        access_token, _ = get_tokens()
+        source = "DB"
 
         if not (client_id and client_secret and access_token):
-            print(f"[cTrader][healthcheck] ⚠️ 자격증명 누락 — token source={source}")
+            msg = "[cTrader][healthcheck] ❌ client id · secret 또는 DB 의 access token 이 없다 → /auth/ctrader/login 으로 로그인해야 한다"
+            print(msg)
+            _tg(msg)
             return
 
         loop = asyncio.get_event_loop()

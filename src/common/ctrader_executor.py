@@ -60,8 +60,6 @@ def refresh_shared_tokens(client_id: str, client_secret: str) -> str:
         if not access or not rotated:
             raise RuntimeError(f"refresh 응답에 token 이 없다: {sorted(data)}")
         save_tokens(access, rotated)
-        os.environ["CTRADER_ACCESS_TOKEN"] = access
-        os.environ["CTRADER_REFRESH_TOKEN"] = rotated
     return access
 CTRADER_IDLE_DISCONNECT_SEC = float(os.environ.get("CTRADER_IDLE_DISCONNECT_SEC", "60"))
 CTRADER_MAX_CONSECUTIVE_FAILURES = int(os.environ.get("CTRADER_MAX_FAILURES", "5"))
@@ -137,14 +135,7 @@ class CTraderExecutor:
     ) -> None:
         self._client_id     = os.environ.get("CTRADER_CLIENT_ID", "").strip()
         self._client_secret = os.environ.get("CTRADER_CLIENT_SECRET", "").strip()
-        env_access_token = os.environ.get("CTRADER_ACCESS_TOKEN", "").strip()
-        env_refresh_token = os.environ.get("CTRADER_REFRESH_TOKEN", "").strip()
-        db_access_token, db_refresh_token = get_tokens()
-        # DB가 우선: 런타임 refresh(_do_refresh_access_token)는 DB만 갱신하고 .env 파일은
-        # 안 건드리므로, .env를 먼저 보면 이미 rotate되어 폐기된 옛 토큰을 계속 쓰게 된다.
-        # .env는 OAuth 콜백 직후에만 값이 있는 최초 seed 용도, DB가 최신 authoritative 값.
-        self._access_token  = db_access_token or env_access_token
-        self._refresh_token = db_refresh_token or env_refresh_token
+        self._access_token, self._refresh_token = get_tokens()
         self._account_id    = account_id or 0
         if not env:
             raise ValueError("ctrader_executor: env('demo'|'live') 가 없습니다. ctrader_accounts.yaml의 env 를 확인하세요.")
@@ -462,10 +453,8 @@ class CTraderExecutor:
                 print(f"[cTrader] refresh 응답 이상: {data}")
                 return False
             self._access_token = new_access
-            os.environ["CTRADER_ACCESS_TOKEN"] = new_access
             if new_refresh:
                 self._refresh_token = new_refresh
-                os.environ["CTRADER_REFRESH_TOKEN"] = new_refresh
             save_tokens(self._access_token, self._refresh_token)
             print(f"[cTrader] ✅ access token refresh 완료 (account={self._account_id})")
             return True
@@ -913,11 +902,9 @@ def get_executor_unavailable_reason(
     if not _local_connect_allowed():
         return "로컬 환경 — cTrader 인증/거래 차단됨 (필요 시 CTRADER_ALLOW_LOCAL=1 로 임시 허용)"
 
-    token = os.environ.get("CTRADER_ACCESS_TOKEN", "").strip()
+    token, _ = get_tokens()
     if not token:
-        token, _ = get_tokens()
-    if not token:
-        return "CTRADER_ACCESS_TOKEN 누락"
+        return "DB 에 cTrader access token 이 없다. /auth/ctrader/login 으로 로그인해야 한다"
 
     _account_id = account_id or 0
     _symbol_id  = symbol_id  or 0

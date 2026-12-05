@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import os
-import pathlib
 import secrets
 from typing import Dict
 from urllib.parse import urlencode
@@ -140,7 +139,6 @@ _TOKEN_BASE = "https://openapi.ctrader.com/apps/token"
 _AUTH_BASE  = "https://id.ctrader.com/my/settings/openapi/grantingaccess/"
 _state_store: Dict[str, bool] = {}
 
-_ENV_PATH = pathlib.Path(__file__).parents[3] / ".env"
 
 
 def _required_env() -> tuple[str, str, str]:
@@ -153,28 +151,6 @@ def _required_env() -> tuple[str, str, str]:
             detail="Missing CTRADER_CLIENT_ID / CTRADER_CLIENT_SECRET / CTRADER_REDIRECT_URI",
         )
     return client_id, client_secret, redirect_uri
-
-
-def _update_env(updates: dict) -> None:
-    lines   = _ENV_PATH.read_text().splitlines() if _ENV_PATH.exists() else []
-    written = set()
-    out     = []
-    for line in lines:
-        stripped = line.strip()
-        if not stripped or stripped.startswith("#"):
-            out.append(line)
-            continue
-        if "=" in stripped:
-            k = stripped.split("=", 1)[0].strip()
-            if k in updates:
-                out.append(f"{k}={updates[k]}")
-                written.add(k)
-                continue
-        out.append(line)
-    for k, v in updates.items():
-        if k not in written:
-            out.append(f"{k}={v}")
-    _ENV_PATH.write_text("\n".join(out) + "\n")
 
 
 # ── 전략별 수동 주문 (대시보드 버튼) ─────────────────────────────────────────
@@ -334,23 +310,11 @@ async def ctrader_callback(
     access_token  = token.get("accessToken") or token.get("access_token", "")
     refresh_token = token.get("refreshToken") or token.get("refresh_token", "")
 
-    # .env 자동 저장
-    if access_token:
-        save_tokens(access_token, refresh_token)
-        _update_env({
-            "CTRADER_ACCESS_TOKEN":  access_token,
-            "CTRADER_REFRESH_TOKEN": refresh_token,
-        })
+    if not access_token or not refresh_token:
+        raise HTTPException(status_code=502, detail=f"Token response has no token: {sorted(token)}")
+    save_tokens(access_token, refresh_token)
 
-    response = {
-        "ok":      True,
-        "message": "Token saved to DB(.env도 동기화). 필요시 Railway Variables에도 동일 값 반영.",
-        "token":   token,
-        "env_example": {
-            "CTRADER_ACCESS_TOKEN":  access_token,
-            "CTRADER_REFRESH_TOKEN": refresh_token,
-        },
-    }
+    response = {"ok": True, "message": "Token saved to DB."}
 
     # 이 토큰이 인증 가능한 전체 계좌 목록 + ctrader_accounts.yaml 추천 문구.
     # 파일은 자동으로 안 바꾸고 텍스트만 응답에 실어준다 — 실거래 계좌라 사람이 확인 후 복붙.
@@ -372,33 +336,13 @@ async def ctrader_callback(
 # ── 토큰 갱신 ────────────────────────────────────────────────────────────────
 
 @router.get("/refresh")
-async def ctrader_refresh(refresh_token: str = Query(default="")):
-    """Refresh access token. 갱신된 토큰 자동 .env 저장."""
+async def ctrader_refresh():
+    import asyncio
+    from common.ctrader_executor import refresh_shared_tokens
+
     client_id, client_secret, _ = _required_env()
-    rt = (refresh_token or os.getenv("CTRADER_REFRESH_TOKEN", "")).strip()
-    if not rt:
-        raise HTTPException(status_code=400, detail="Missing refresh token")
-
-    params = {
-        "grant_type":    "refresh_token",
-        "refresh_token": rt,
-        "client_id":     client_id,
-        "client_secret": client_secret,
-    }
-    async with httpx.AsyncClient(timeout=15) as client:
-        res = await client.get(_TOKEN_BASE, params=params)
-    if res.status_code >= 400:
-        raise HTTPException(status_code=502, detail=f"Token refresh failed: {res.text[:400]}")
-
-    token         = res.json() if res.content else {}
-    access_token  = token.get("accessToken") or token.get("access_token", "")
-    refresh_token = token.get("refreshToken") or token.get("refresh_token", "")
-
-    if access_token:
-        save_tokens(access_token, refresh_token)
-        _update_env({
-            "CTRADER_ACCESS_TOKEN":  access_token,
-            "CTRADER_REFRESH_TOKEN": refresh_token,
-        })
-
-    return {"ok": True, "token": token}
+    try:
+        await asyncio.get_event_loop().run_in_executor(None, refresh_shared_tokens, client_id, client_secret)
+    except RuntimeError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+    return {"ok": True, "message": "Token refreshed in DB."}
