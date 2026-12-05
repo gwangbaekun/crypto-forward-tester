@@ -72,7 +72,7 @@ def symbol_names(account_id, is_live):
     try:
         out = names_with(account_id, is_live, access_token, 60.0)
     except F.TokenError:
-        access_token = refresh_shared_tokens(os.environ["CTRADER_CLIENT_ID"], os.environ["CTRADER_CLIENT_SECRET"])
+        access_token = refresh_shared_tokens(os.environ["CTRADER_CLIENT_ID"], os.environ["CTRADER_CLIENT_SECRET"], access_token)
         out = names_with(account_id, is_live, access_token, 60.0)
     return out
 

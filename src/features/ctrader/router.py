@@ -340,9 +340,12 @@ async def ctrader_refresh():
     import asyncio
     from common.ctrader_executor import refresh_shared_tokens
 
+    from common.ctrader_token_store import get_tokens
+
     client_id, client_secret, _ = _required_env()
+    stale, _ = get_tokens()
     try:
-        await asyncio.get_event_loop().run_in_executor(None, refresh_shared_tokens, client_id, client_secret)
+        await asyncio.get_event_loop().run_in_executor(None, refresh_shared_tokens, client_id, client_secret, stale)
     except RuntimeError as e:
         raise HTTPException(status_code=502, detail=str(e))
     return {"ok": True, "message": "Token refreshed in DB."}

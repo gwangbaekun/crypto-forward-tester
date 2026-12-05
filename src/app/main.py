@@ -81,7 +81,7 @@ async def _ctrader_token_healthcheck() -> None:
         except Exception as e:
             print(f"[cTrader][healthcheck] ❌ access token 무효 (source={source}): {e} → refresh 시도")
             try:
-                access_token = await loop.run_in_executor(None, refresh_shared_tokens, client_id, client_secret)
+                access_token = await loop.run_in_executor(None, refresh_shared_tokens, client_id, client_secret, access_token)
                 accounts = await loop.run_in_executor(
                     None, fetch_account_list_by_token, client_id, client_secret, access_token, 15.0,
                 )

@@ -44,9 +44,11 @@ def _tg(msg: str) -> None:
 _CTRADER_TOKEN_URL = "https://openapi.ctrader.com/apps/token"
 
 
-def refresh_shared_tokens(client_id: str, client_secret: str) -> str:
+def refresh_shared_tokens(client_id: str, client_secret: str, stale_access: str) -> str:
     with _token_refresh_lock:
-        _, refresh_token = get_tokens()
+        current, refresh_token = get_tokens()
+        if current and current != stale_access:
+            return current
         if not refresh_token:
             raise RuntimeError("DB 에 refresh token 이 없다")
         res = httpx.get(_CTRADER_TOKEN_URL, params={"grant_type": "refresh_token", "refresh_token": refresh_token,
@@ -135,7 +137,7 @@ class CTraderExecutor:
     ) -> None:
         self._client_id     = os.environ.get("CTRADER_CLIENT_ID", "").strip()
         self._client_secret = os.environ.get("CTRADER_CLIENT_SECRET", "").strip()
-        self._access_token, self._refresh_token = get_tokens()
+        self._access_token, _ = get_tokens()
         self._account_id    = account_id or 0
         if not env:
             raise ValueError("ctrader_executor: env('demo'|'live') 가 없습니다. ctrader_accounts.yaml의 env 를 확인하세요.")
@@ -411,56 +413,15 @@ class CTraderExecutor:
             pass
 
     def _refresh_access_token(self) -> bool:
-        # 여러 계좌(executor)가 같은 access/refresh token을 공유하는 구조라,
-        # 토큰이 만료되면 동시에 refresh를 시도하게 된다. cTrader는 refresh_token을
-        # 사용할 때마다 새로 발급하고 이전 것을 폐기(rotate)하므로, 두 executor가
-        # 동시에 (아직 서로의 갱신 결과를 모른 채) 옛 refresh_token으로 각자 HTTP
-        # 요청을 보내면 나중 요청은 이미 폐기된 토큰이라 ACCESS_DENIED로 실패한다.
-        # lock으로 직렬화하고, 락을 얻었을 때 이미 다른 executor가 갱신해놨으면
-        # 그 값을 그대로 채택해 불필요한 중복 HTTP 요청/rotate 충돌을 피한다.
-        # DB를 기준으로 비교한다 — os.environ은 프로세스 기동 시점의 .env 스냅샷이라
-        # 런타임 refresh를 반영 못 하므로(오히려 더 낡은 값), 판단 기준으로 쓰면 안 된다.
-        with _token_refresh_lock:
-            db_access, db_refresh = get_tokens()
-            if db_access and db_access != self._access_token:
-                self._access_token = db_access
-                if db_refresh:
-                    self._refresh_token = db_refresh
-                print(f"[cTrader] 다른 executor가 이미 갱신한 토큰 채택 (account={self._account_id})")
-                return True
-            return self._do_refresh_access_token()
-
-    def _do_refresh_access_token(self) -> bool:
-        if not (self._client_id and self._client_secret and self._refresh_token):
-            print("[cTrader] refresh 불가: client/secret/refresh token 누락")
-            return False
-
-        params = {
-            "grant_type": "refresh_token",
-            "refresh_token": self._refresh_token,
-            "client_id": self._client_id,
-            "client_secret": self._client_secret,
-        }
         try:
-            res = httpx.get(_CTRADER_TOKEN_URL, params=params, timeout=10.0)
-            if res.status_code >= 400:
-                print(f"[cTrader] refresh 실패: {res.status_code} {res.text[:200]}")
-                return False
-            data = res.json() if res.content else {}
-            new_access = (data.get("accessToken") or data.get("access_token") or "").strip()
-            new_refresh = (data.get("refreshToken") or data.get("refresh_token") or "").strip()
-            if not new_access:
-                print(f"[cTrader] refresh 응답 이상: {data}")
-                return False
-            self._access_token = new_access
-            if new_refresh:
-                self._refresh_token = new_refresh
-            save_tokens(self._access_token, self._refresh_token)
-            print(f"[cTrader] ✅ access token refresh 완료 (account={self._account_id})")
-            return True
-        except Exception as e:
-            print(f"[cTrader] refresh 예외: {e}")
+            self._access_token = refresh_shared_tokens(self._client_id, self._client_secret, self._access_token)
+        except (RuntimeError, httpx.HTTPError) as e:
+            msg = f"[cTrader] ❌ token 갱신 실패 (account={self._account_id}): {e} → /auth/ctrader/login 으로 다시 로그인해야 한다"
+            print(msg)
+            _tg(msg)
             return False
+        print(f"[cTrader] ✅ access token 갱신 (account={self._account_id})")
+        return True
 
     # ── 실행 이벤트 처리 ─────────────────────────────────────────────────────
 

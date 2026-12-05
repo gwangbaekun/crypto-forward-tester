@@ -142,7 +142,7 @@ def call(account_id, is_live, symbol_name, timeout, make_job):
     try:
         out = fetch(account_id, is_live, symbol_name, access_token, timeout, make_job())
     except TokenError:
-        access_token = refresh_shared_tokens(os.environ["CTRADER_CLIENT_ID"], os.environ["CTRADER_CLIENT_SECRET"])
+        access_token = refresh_shared_tokens(os.environ["CTRADER_CLIENT_ID"], os.environ["CTRADER_CLIENT_SECRET"], access_token)
         out = fetch(account_id, is_live, symbol_name, access_token, timeout, make_job())
     return out
 
