@@ -22,6 +22,13 @@ def spec(cfg):
     return out
 
 
+def check_currency(cfg, account):
+    quoted = ctrader_feed.symbol(cfg["ctrader_account_id"], is_live(cfg), cfg["ctrader_symbol"])["quote_asset_id"]
+    if quoted != account["deposit_asset_id"]:
+        raise ValueError(f"{cfg['ctrader_symbol']}: 가격의 통화 (asset {quoted}) 가 계좌의 통화 (asset "
+                         f"{account['deposit_asset_id']}) 와 다르다. 환율 계산이 없어서 주문 수량을 정할 수 없다")
+
+
 def last_price(cfg, now_s):
     end_s = int(now_s // ctrader_feed.BAR) * ctrader_feed.BAR
     bars = ctrader_feed.bars(cfg["ctrader_account_id"], is_live(cfg), cfg["ctrader_symbol"], end_s - PRICE_LOOKBACK, end_s,
@@ -34,7 +41,9 @@ def last_price(cfg, now_s):
 
 def quote(cfg, price):
     s = spec(cfg)
-    balance = ctrader_feed.balance(cfg["ctrader_account_id"], is_live(cfg), TIMEOUT)
+    account = ctrader_feed.account(cfg["ctrader_account_id"], is_live(cfg), TIMEOUT)
+    check_currency(cfg, account)
+    balance = account["balance"]
     lot_size, step, low, high = int(s["lotSize"]), int(s["stepVolume"]), int(s["minVolume"]), int(s["maxVolume"])
     plan = order_plan(balance, cfg["ctrader_target_mdd"], cfg["ctrader_backtest_mdd"], price, lot_size, step, low,
                       high)

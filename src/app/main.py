@@ -120,17 +120,20 @@ async def _ctrader_symbol_warmup() -> None:
             continue
         line = (f"{key}: {cfg['ctrader_symbol']} id={s['symbolId']} lotSize={s['lotSize']} step={s['stepVolume']} "
                 f"min={s['minVolume']} max={s['maxVolume']}")
-        accounts.setdefault((cfg["ctrader_account_id"], cfg["ctrader_env"]), []).append(line)
+        accounts.setdefault((cfg["ctrader_account_id"], cfg["ctrader_env"]), []).append((line, cfg))
 
-    for (account_id, env), lines in accounts.items():
+    for (account_id, env), items in accounts.items():
         try:
-            balance = await asyncio.to_thread(ctrader_feed.balance, account_id, env == "live", ctrader_sizing.TIMEOUT)
+            account = await asyncio.to_thread(ctrader_feed.account, account_id, env == "live", ctrader_sizing.TIMEOUT)
+            for _, cfg in items:
+                await asyncio.to_thread(ctrader_sizing.check_currency, cfg, account)
         except Exception as e:
-            msg = f"[cTrader][warmup] ❌ 계좌 {account_id} ({env}): 잔고를 받지 못했다 ({type(e).__name__}: {e})"
+            msg = f"[cTrader][warmup] ❌ 계좌 {account_id} ({env}): {type(e).__name__}: {e}"
             print(msg)
             _tg(msg)
             continue
-        msg = "\n".join([f"[cTrader][warmup] ✅ 계좌 {account_id} ({env}) 연결됨 · 잔고 {balance:,.2f}"] + lines)
+        head = f"[cTrader][warmup] ✅ 계좌 {account_id} ({env}) 연결됨 · 잔고 {account['balance']:,.2f}"
+        msg = "\n".join([head] + [line for line, _ in items])
         print(msg)
         _tg(msg)
 

@@ -35,7 +35,8 @@ def symbol_job(account_id, symbol_name):
         send(ProtoOASymbolsListReq(ctidTraderAccountId=account_id))
 
     def receive(payload, send, finish):
-        hits = [s.symbolId for s in payload.symbol if s.symbolName == symbol_name]
+        hits = [{"symbol_id": s.symbolId, "quote_asset_id": s.quoteAssetId} for s in payload.symbol
+                if s.symbolName == symbol_name]
         if len(hits) != 1:
             near = difflib.get_close_matches(symbol_name, [s.symbolName for s in payload.symbol], 8, 0.4)
             finish(error=ValueError(f"{symbol_name} 가 계좌 {account_id} 에 {len(hits)}개 있다. 비슷한 이름: {near}"))
@@ -90,7 +91,7 @@ def spec_job(account_id, symbol_id):
     return out
 
 
-def balance_job(account_id):
+def account_job(account_id):
     from ctrader_open_api.messages.OpenApiMessages_pb2 import ProtoOATraderReq, ProtoOATraderRes
 
     def start(send, finish):
@@ -98,7 +99,7 @@ def balance_job(account_id):
 
     def receive(payload, send, finish):
         t = payload.trader
-        finish(value=t.balance / 10 ** t.moneyDigits)
+        finish(value={"balance": t.balance / 10 ** t.moneyDigits, "deposit_asset_id": t.depositAssetId})
 
     out = {"start": start, "reply": ProtoOATraderRes, "receive": receive}
     return out
@@ -172,8 +173,13 @@ def call(account_id, is_live, timeout, make_job):
 
 
 @functools.lru_cache(maxsize=None)
-def symbol_id(account_id, is_live, symbol_name):
+def symbol(account_id, is_live, symbol_name):
     out = call(account_id, is_live, SYMBOL_TIMEOUT, lambda: symbol_job(account_id, symbol_name))
+    return out
+
+
+def symbol_id(account_id, is_live, symbol_name):
+    out = symbol(account_id, is_live, symbol_name)["symbol_id"]
     return out
 
 
@@ -192,6 +198,6 @@ def bars(account_id, is_live, symbol_name, from_s, to_s, timeout=60.0):
     return out
 
 
-def balance(account_id, is_live, timeout):
-    out = call(account_id, is_live, timeout, lambda: balance_job(account_id))
+def account(account_id, is_live, timeout):
+    out = call(account_id, is_live, timeout, lambda: account_job(account_id))
     return out
