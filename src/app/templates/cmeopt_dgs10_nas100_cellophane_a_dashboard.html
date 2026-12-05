@@ -41,11 +41,7 @@
         <div class="signal-row">
             <span class="signal-badge none" id="sig-badge">Idle</span>
         </div>
-        <div class="metrics-grid" style="margin-top:14px">
-            <div class="metric"><span class="metric-key">L · QQQ SEV z</span><span class="metric-val" id="m-sev">—</span></div>
-            <div class="metric"><span class="metric-key">L · VIX z</span><span class="metric-val" id="m-vix">—</span></div>
-            <div class="metric"><span class="metric-key">Decay</span><span class="metric-val" id="m-decay">—</span></div>
-        </div>
+        <div class="metrics-grid" style="margin-top:14px" id="metrics"></div>
     </div>
 
     <div class="card">
@@ -164,11 +160,32 @@
         badge.textContent = signal === 'long' ? '📈 LONG' : signal === 'short' ? '📉 SHORT' : 'Idle';
         badge.className = 'signal-badge ' + signal;
 
-        var zl = (sig.z || {}).long || {};
-        var show = function(id, v) { document.getElementById(id).textContent = v != null ? Number(v).toFixed(2) : '—'; };
-        show('m-sev', zl['finra.QQQ.short_exempt_volume']);
-        show('m-vix', zl['macro.VIXCLS.value']);
-        document.getElementById('m-decay').textContent = sig.decay == null ? '—' : String(sig.decay);
+        var rows = [];
+        var z = sig.z || {};
+        ['long', 'short'].forEach(function(side) {
+            Object.keys(z[side] || {}).forEach(function(id) {
+                var v = z[side][id];
+                rows.push([side.charAt(0).toUpperCase() + ' · ' + id, v != null ? Number(v).toFixed(2) : '—']);
+            });
+        });
+        Object.keys(sig.decay || {}).forEach(function(side) {
+            rows.push(['Decay · ' + side, String(sig.decay[side])]);
+        });
+        var box = document.getElementById('metrics');
+        box.textContent = '';
+        rows.forEach(function(r) {
+            var row = document.createElement('div');
+            row.className = 'metric';
+            var key = document.createElement('span');
+            key.className = 'metric-key';
+            key.textContent = r[0];
+            var val = document.createElement('span');
+            val.className = 'metric-val';
+            val.textContent = r[1];
+            row.appendChild(key);
+            row.appendChild(val);
+            box.appendChild(row);
+        });
     }
 
     refreshSizing();
