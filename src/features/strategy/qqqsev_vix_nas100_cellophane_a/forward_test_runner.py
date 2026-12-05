@@ -5,6 +5,7 @@ import time
 
 from features.strategy.common.base_realtime_feed import (_execute_verify_notify, _fire_and_forget, _last_bar_time,
                                                          _signal_cache)
+from features.strategy.common import price_buffer
 from features.strategy.common.signal_logger import log_signal_snapshot
 from features.strategy.nas100_cellophane_data import ctrader_feed
 from features.strategy.nas100_cellophane_data.buffer import Buffer
@@ -40,6 +41,8 @@ async def bars_at(end_s):
 
 
 async def decide_at(symbol, end_s):
+    if not await asyncio.to_thread(price_buffer.is_open, PRICE, end_s - BAR):
+        return
     await asyncio.sleep(max(0.0, end_s + AFTER_CLOSE_SECONDS - time.time()))
     bars = await bars_at(end_s)
     if bars is None:
