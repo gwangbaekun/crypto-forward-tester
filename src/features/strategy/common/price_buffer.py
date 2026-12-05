@@ -6,6 +6,9 @@ import threading
 import time
 from zoneinfo import ZoneInfo
 
+import httpx
+
+from features.strategy.btc_cellophane_data import binance_feed
 from features.strategy.nas100_cellophane_data import ctrader_feed
 
 DAY = 86400
@@ -58,8 +61,9 @@ BAR = ctrader_feed.BAR
 LOOKBACK = 4 * DAY
 WAIT_SECONDS = 60.0
 RETRY_SECONDS = 5.0
-PRIMARY = "ctrader"
 NONE = "none"
+BYBIT = "https://api.bybit.com/v5/market/kline"
+BYBIT_PAGE = 1000
 SOURCE = {}
 
 
@@ -83,7 +87,33 @@ def yfinance_bars(symbol, end_s):
     return out
 
 
-BACKUP = {"yfinance": yfinance_bars}
+def binance_bars(request, end_s):
+    out = binance_feed.futures_bars(request["symbol"], request["need"], end_s)
+    return out
+
+
+def bybit_bars(symbol, end_s):
+    rows = {}
+    last_ms = end_s * 1000
+    while len(rows) * BAR < LOOKBACK:
+        r = httpx.get(BYBIT, params={"category": "linear", "symbol": symbol, "interval": "5", "end": last_ms,
+                                     "limit": BYBIT_PAGE}, timeout=15)
+        r.raise_for_status()
+        body = r.json()
+        if body["retCode"] != 0:
+            raise RuntimeError(f"bybit {symbol}: {body['retCode']} {body['retMsg']}")
+        page = body["result"]["list"]
+        if not page:
+            break
+        for k in page:
+            rows[int(k[0]) // 1000] = (int(k[0]) // 1000, float(k[1]), float(k[2]), float(k[3]), float(k[4]))
+        last_ms = int(page[-1][0]) - 1
+    out = [rows[t] for t in sorted(rows) if t + BAR <= end_s]
+    return out
+
+
+PRIMARIES = {"ctrader": ctrader_bars, "binance": binance_bars}
+BACKUP = {"yfinance": yfinance_bars, "bybit": bybit_bars}
 
 
 def tag(key):
@@ -115,29 +145,30 @@ def telegram(key, text):
         AlertDispatcher().send_message(text, strategy_key=key, send_telegram=True, send_discord=False)
 
 
-def switch(key, source, text):
+def switch(key, primary, source, text):
     if key not in SOURCE:
-        SOURCE[key] = PRIMARY
+        SOURCE[key] = primary
     if SOURCE[key] != source:
         SOURCE[key] = source
         print(f"[price_buffer] {key}: {text}")
         threading.Thread(target=telegram, args=(key, f"[price_buffer] {key}: {text}"), daemon=True).start()
 
 
-async def bars(key, price, end_s):
-    backup = tag(key)
-    label = f"{backup['source']} {backup['symbol']}"
+async def bars(key, request, end_s):
+    cfg = tag(key)
+    primary = cfg["primary"]
+    label = f"{cfg['source']} {cfg['symbol']}"
     while True:
-        got = await asyncio.to_thread(attempt, PRIMARY, ctrader_bars, price, end_s)
-        source = PRIMARY
+        got = await asyncio.to_thread(attempt, primary, PRIMARIES[primary], request, end_s)
+        source = primary
         if not complete(got, end_s):
-            got = await asyncio.to_thread(attempt, label, BACKUP[backup["source"]], backup["symbol"], end_s)
-            source = backup["source"]
+            got = await asyncio.to_thread(attempt, label, BACKUP[cfg["source"]], cfg["symbol"], end_s)
+            source = cfg["source"]
         if complete(got, end_s):
-            word = "cTrader 봉으로 돌아옴" if source == PRIMARY else f"cTrader 봉이 없다. 예비 봉 사용 ({label})"
-            switch(key, source, word)
+            word = f"{primary} 봉으로 돌아옴" if source == primary else f"{primary} 봉이 없다. 예비 봉 사용 ({label})"
+            switch(key, primary, source, word)
             return got, source
         if time.time() > end_s + WAIT_SECONDS:
-            switch(key, NONE, f"cTrader 와 예비 ({label}) 둘 다 봉이 없다")
-            raise NoBars(f"{key}: {end_s} 에 끝나는 봉이 cTrader 와 {label} 둘 다 없다")
+            switch(key, primary, NONE, f"{primary} 와 예비 ({label}) 둘 다 봉이 없다")
+            raise NoBars(f"{key}: {end_s} 에 끝나는 봉이 {primary} 와 {label} 둘 다 없다")
         await asyncio.sleep(RETRY_SECONDS)

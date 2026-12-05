@@ -3,10 +3,11 @@ from __future__ import annotations
 import asyncio
 import time
 
-from features.strategy.btc_cellophane_data import binance_feed, hub
+from features.strategy.btc_cellophane_data import hub
 from features.strategy.btc_cellophane_data.buffer import BAR, NotReady
 from features.strategy.common.base_realtime_feed import (_execute_verify_notify, _fire_and_forget, _last_bar_time,
                                                          _signal_cache)
+from features.strategy.common import price_buffer
 from features.strategy.common.signal_logger import log_signal_snapshot
 
 from .engine import get_engine
@@ -34,11 +35,16 @@ async def buffer_at(end_s):
 
 async def decide_at(symbol, end_s):
     await asyncio.sleep(max(0.0, end_s + AFTER_CLOSE_SECONDS - time.time()))
-    buf = await buffer_at(end_s)
-    bars = await asyncio.to_thread(binance_feed.futures_bars, symbol, LOOKBACK_BARS, end_s)
-    if bars[-1][0] != end_s - BAR:
-        raise RuntimeError(f"{KEY}: 마지막 5분봉이 {bars[-1][0]} 에 시작한다. {end_s - BAR} 이어야 한다")
+    bars, source = await price_buffer.bars(KEY, {"symbol": symbol, "need": LOOKBACK_BARS}, end_s)
+    try:
+        buf = await buffer_at(end_s)
+    except Exception:
+        result = get_engine().exit_on_bars(bars)
+        if result:
+            await _execute_verify_notify(KEY, symbol, result["events"], bars[-1][4])
+        raise
     sig = compute_signal(buf)
+    sig["price_source"] = source
     price = bars[-1][4]
     state = {"symbol": symbol, "current_price": price, "signal": sig, "bars": bars, "decision_s": end_s,
              "by_tf": {CFG["entry_tf"]: {"signal": sig}}, "entry_tf": CFG["entry_tf"]}

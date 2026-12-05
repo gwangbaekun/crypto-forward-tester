@@ -37,6 +37,18 @@ class LsrCmeoiEthCellophaneAForwardTest(BaseForwardTest):
         out = EXITS[side]["mode"] == "decay" and decision_s > self._position["entry_time"] and sig["decay"][side]
         return out
 
+    def close_with(self, result):
+        exit_price, reason, at = result
+        trade = self._close(exit_price, reason, self._position, f"bar {at}")
+        self._position = None
+        out = {"event": "close", "trade": trade}
+        return out
+
+    def exit_on_bars(self, bars):
+        result = self.bar_exit(bars) if self._position is not None else None
+        out = {"events": [self.close_with(result)]} if result is not None else None
+        return out
+
     def tick(self, symbol, state, report_text=None):
         if state.get("intrabar"):
             raise RuntimeError(f"{KEY}: intrabar tick 을 받았다. strategies_master.yaml 의 intrabar_exit 를 확인한다")
@@ -54,10 +66,7 @@ class LsrCmeoiEthCellophaneAForwardTest(BaseForwardTest):
                 result = (price, "closed_decay", state["decision_s"])
                 blocked = True
             if result is not None:
-                exit_price, reason, at = result
-                trade = self._close(exit_price, reason, self._position, f"bar {at}")
-                events.append({"event": "close", "trade": trade})
-                self._position = None
+                events.append(self.close_with(result))
         if self._position is None and not blocked and direction in OPPOSITE:
             sl, tp = stops(direction, price)
             pos = {"side": direction, "entry_price": price, "entry_time": decision_s, "entry_tf": CFG["entry_tf"],

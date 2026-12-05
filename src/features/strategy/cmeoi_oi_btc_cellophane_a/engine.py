@@ -32,6 +32,18 @@ class CmeoiOiBtcCellophaneAForwardTest(BaseForwardTest):
                     return p["tp"], "closed_tp1", start
         return None
 
+    def close_with(self, result):
+        exit_price, reason, at = result
+        trade = self._close(exit_price, reason, self._position, f"bar {at}")
+        self._position = None
+        out = {"event": "close", "trade": trade}
+        return out
+
+    def exit_on_bars(self, bars):
+        result = self.bar_exit(bars) if self._position is not None else None
+        out = {"events": [self.close_with(result)]} if result is not None else None
+        return out
+
     def tick(self, symbol, state, report_text=None):
         if state.get("intrabar"):
             raise RuntimeError(f"{KEY}: intrabar tick 을 받았다. strategies_master.yaml 의 intrabar_exit 를 확인한다")
@@ -44,10 +56,7 @@ class CmeoiOiBtcCellophaneAForwardTest(BaseForwardTest):
             if result is None and direction == OPPOSITE[self._position["side"]]:
                 result = (price, "closed_flip", state["decision_s"])
             if result is not None:
-                exit_price, reason, at = result
-                trade = self._close(exit_price, reason, self._position, f"bar {at}")
-                events.append({"event": "close", "trade": trade})
-                self._position = None
+                events.append(self.close_with(result))
         if self._position is None and direction in OPPOSITE:
             sl, tp = stops(direction, price, state["atr"])
             pos = {"side": direction, "entry_price": price, "entry_time": float(state["decision_s"]),

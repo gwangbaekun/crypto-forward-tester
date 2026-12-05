@@ -49,8 +49,8 @@ def run(monkeypatch, primary, backup):
     sent = []
     monkeypatch.setattr(price_buffer, "SOURCE", {})
     monkeypatch.setattr(price_buffer, "WAIT_SECONDS", -10 ** 12)
-    monkeypatch.setattr(price_buffer, "tag", lambda key: {"source": "yfinance", "symbol": "NQ=F"})
-    monkeypatch.setattr(price_buffer, "ctrader_bars", primary)
+    monkeypatch.setattr(price_buffer, "tag", lambda key: {"primary": "ctrader", "source": "yfinance", "symbol": "NQ=F"})
+    monkeypatch.setattr(price_buffer, "PRIMARIES", {"ctrader": primary})
     monkeypatch.setattr(price_buffer, "BACKUP", {"yfinance": backup})
     monkeypatch.setattr(price_buffer, "telegram", lambda key, text: sent.append(text))
     out = asyncio.run(price_buffer.bars("s", {}, END))
