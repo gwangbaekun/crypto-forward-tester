@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import time
 
+from common.ctrader_account_loader import price_of
 from features.strategy.common.base_realtime_feed import (_execute_verify_notify, _fire_and_forget, _last_bar_time,
                                                          _signal_cache)
 from features.strategy.common import price_buffer
@@ -15,15 +16,15 @@ from .signal import CFG, KEY, SHEETS, compute_signal
 BAR = price_buffer.BAR
 PRE_ENTRY_SECONDS = 60.0
 AFTER_CLOSE_SECONDS = 5.0
-PRICE = CFG["price"]
 BUFFER = Buffer([s for side in SHEETS for s in SHEETS[side]])
 
 
 async def decide_at(symbol, end_s):
-    if not await asyncio.to_thread(price_buffer.is_open, PRICE, end_s - BAR):
+    account = await asyncio.to_thread(price_of, CFG["symbol"])
+    if not await asyncio.to_thread(price_buffer.is_open, account, end_s - BAR):
         return
     await asyncio.sleep(max(0.0, end_s + AFTER_CLOSE_SECONDS - time.time()))
-    bars, source = await price_buffer.bars(KEY, PRICE, end_s)
+    bars, source = await price_buffer.bars(KEY, account, end_s)
     await asyncio.to_thread(BUFFER.refresh, end_s)
     prev_s = bars[-2][0] + BAR
     sig = compute_signal(BUFFER, prev_s, end_s)

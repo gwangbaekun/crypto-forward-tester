@@ -11,8 +11,9 @@ CONFIG = {
     "ctrader_account_id": 49204299,
     "ctrader_env": "live",
     "ctrader_symbol": "ETHUSD",
-    "ctrader_target_mdd": 7,
+    "ctrader_limits": {"max_mdd_pct": 6, "max_day_loss_pct": 3},
     "ctrader_backtest_mdd": 14,
+    "ctrader_backtest_worst_day": -3.5,
 }
 
 POSITION = {"positionId": 777, "volume": 10}

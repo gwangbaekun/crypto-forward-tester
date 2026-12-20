@@ -110,10 +110,10 @@ async def _ctrader_symbol_warmup() -> None:
 
     accounts = {}
     for key, strat in get_enabled_strategies().items():
-        if "ctrader_account" not in strat:
+        cfg = get_ctrader_config(key)
+        if not cfg:
             continue
         try:
-            cfg = get_ctrader_config(key)
             s = await asyncio.to_thread(ctrader_sizing.spec, cfg)
         except Exception as e:
             msg = f"[cTrader][warmup] ❌ {key}: 종목 명세를 받지 못했다 ({type(e).__name__}: {e})"

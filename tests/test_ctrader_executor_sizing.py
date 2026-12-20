@@ -9,10 +9,11 @@ from common import ctrader_executor
 
 ENV = {"CTRADER_CLIENT_ID": "cid", "CTRADER_CLIENT_SECRET": "secret"}
 
-SIZING = {"ctrader_account_id": 49831646, "ctrader_env": "live", "ctrader_symbol": "US100.cash", "ctrader_target_mdd": 7,
-          "ctrader_backtest_mdd": 12.2}
+SIZING = {"ctrader_account_id": 49831646, "ctrader_env": "live", "ctrader_symbol": "US100.cash",
+          "ctrader_limits": {"max_mdd_pct": 6, "max_day_loss_pct": 3}, "ctrader_backtest_mdd": 12.2,
+          "ctrader_backtest_worst_day": -3.2}
 
-QUOTE = {"balance": 100000.0, "target_mdd": 7, "backtest_mdd": 12.2, "notional_usd": 57377.05, "volume": 214,
+QUOTE = {"balance": 100000.0, "size": 0.4918, "backtest_mdd": 12.2, "backtest_worst_day": -3.2, "notional_usd": 57377.05, "volume": 214,
          "order_usd": 57566.0}
 
 FILL = {"avgPrice": 26900.0, "positionId": 1}

@@ -1,4 +1,49 @@
-accounts:
-  "49831646":
-    env: live
-    target_mdd: 7
+env: live
+max_mdd_pct: 6
+max_day_loss_pct: 3
+
+symbols:
+  NAS100:
+    names: [US TECH 100, US100.cash]
+    strategy: cmeopt_dgs10_nas100_cellophane_a
+    account: 49991676
+  GOLD:
+    names: [XAUUSD]
+    account: 49991676
+  OIL:
+    names: [XTIUSD, USOIL.cash]
+    account: 49991676
+  NATGAS:
+    names: [NAT.GAS, NATGAS.cash]
+    account: 49991676
+  SP500:
+    names: [US 500, US500.cash]
+    account: 49991676
+  EURUSD:
+    names: [EURUSD]
+  USDJPY:
+    names: [USDJPY]
+  GBPUSD:
+    names: [GBPUSD]
+  US30:
+    names: [US 30, US30.cash]
+  DAX:
+    names: [GERMANY 40, GER40.cash]
+  JP225:
+    names: [JAPAN 225, JP225.cash]
+  US2000:
+    names: [US2000.cash]
+  EU50:
+    names: [EU50.cash]
+  HK50:
+    names: [HK50.cash]
+  CORN:
+    names: [CORN.c]
+  SOYBEAN:
+    names: [SOYBEAN.c]
+  BTC:
+    names: [BTCUSD]
+    account: 49991676
+  ETH:
+    names: [ETHUSD]
+    account: 49991676

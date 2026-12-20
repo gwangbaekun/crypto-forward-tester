@@ -23,7 +23,7 @@ def main():
     account = F.account(a.ctid, live, TIMEOUT)
     print(f"계좌 {a.ctid}  잔고 {account['balance']:,.2f}  계좌 통화 asset {account['deposit_asset_id']}")
     for name in a.symbols:
-        cfg = {"ctrader_account_id": a.ctid, "ctrader_env": "live" if live else "demo", "ctrader_symbol": name}
+        cfg = {"ctrader_account_id": a.ctid, "ctrader_env": "live" if live else "demo", "ctrader_symbol": name, "ctrader_names": (name,)}
         s = F.symbol(a.ctid, live, name)
         same = s["quote_asset_id"] == account["deposit_asset_id"]
         legs = [] if same else F.conversion(a.ctid, live, s["quote_asset_id"], account["deposit_asset_id"])

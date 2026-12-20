@@ -395,8 +395,8 @@
                     (d.ready ? '' : '⚠️ ' + d.reason + '<br>') +
                     'symbol ' + d.symbol + ' (id ' + d.symbol_id + ')' +
                     '<br>balance ' + Number(d.balance).toLocaleString() +
-                    '<br>target_mdd ' + d.target_mdd +
-                    '<br>backtest_mdd ' + d.backtest_mdd +
+                    '<br>size ×' + Number(d.size).toFixed(2) +
+                    '<br>backtest_mdd ' + d.backtest_mdd + ' · worst_day ' + d.backtest_worst_day +
                     '<br>notional ' + Number(d.notional_usd).toLocaleString() +
                     '<br>price ' + _fmtPrice(d.price) + ' · fx ' + d.fx_rate +
                     '<br>lot_size ' + d.lot_size + ' · step ' + d.step_volume + ' · min ' + d.min_volume + ' · max ' + d.max_volume +

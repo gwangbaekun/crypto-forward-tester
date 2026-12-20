@@ -59,9 +59,9 @@ async def ctrader_close_position(
 
 
 def _build_yaml_suggestion(accounts: list) -> str:
-    from common.ctrader_account_loader import get_all_accounts
+    from common.ctrader_account_loader import account_ids
 
-    known = get_all_accounts()
+    known = account_ids()
     lines = []
     for a in accounts:
         key = str(a["ctidTraderAccountId"])
@@ -69,7 +69,7 @@ def _build_yaml_suggestion(accounts: list) -> str:
         if key in known:
             lines.append(f"# {key} (login {a['traderLogin']}): ctrader_accounts.yaml 에 있음")
         else:
-            lines.append(f'# 없음 — 추가하려면:\n#   "{key}":   # login {a["traderLogin"]}\n#     env: {env}\n#     target_mdd: 7')
+            lines.append(f'# 없음 (login {a["traderLogin"]}) — 종목에 묶으려면: account: {key} ({env})')
     out = "\n".join(lines)
     return out
 
@@ -108,8 +108,11 @@ async def _quote(cfg: dict) -> dict:
 async def ctrader_order_status(strategy: str = Query(...)):
     from features.strategy.common.config_loader import get_ctrader_config
 
+    cfg = get_ctrader_config(strategy)
+    if not cfg:
+        return JSONResponse({"ready": False, "connected": False, "reason": "not connected", "strategy": strategy})
     try:
-        quote = await _quote(get_ctrader_config(strategy))
+        quote = await _quote(cfg)
         ex, _cfg, reason = await _executor_for(strategy)
     except Exception as e:
         return JSONResponse({"ready": False, "reason": f"{type(e).__name__}: {e}", "strategy": strategy})
@@ -166,6 +169,16 @@ async def ctrader_order_close(
 
 
 # ── OAuth 흐름 ───────────────────────────────────────────────────────────────
+
+_TOKEN_BASE = "https://openapi.ctrader.com/apps/token"
+_AUTH_BASE = "https://id.ctrader.com/my/settings/openapi/grantingaccess/"
+_state_store: Dict[str, bool] = {}
+
+
+def _required_env() -> tuple[str, str, str]:
+    out = (os.environ["CTRADER_CLIENT_ID"], os.environ["CTRADER_CLIENT_SECRET"], os.environ["CTRADER_REDIRECT_URI"])
+    return out
+
 
 @router.get("/login")
 async def ctrader_login(scope: str = Query("trading", pattern="^(trading|accounts)$")):

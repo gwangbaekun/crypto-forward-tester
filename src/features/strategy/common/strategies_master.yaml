@@ -369,9 +369,8 @@ cmeopt_dgs10_nas100_cellophane_a:
   discord_alerts: false
   binance_live: false
   ctrader_live: false
-  ctrader_account: "49831646"
-  ctrader_symbol: "US100.cash"
   ctrader_backtest_mdd: 12.2
+  ctrader_backtest_worst_day: -3.2
   price_buffer: {primary: ctrader, source: yfinance, symbol: "NQ=F"}
   tick:
     module: features.strategy.cmeopt_dgs10_nas100_cellophane_a.forward_test_runner

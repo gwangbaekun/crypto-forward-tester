@@ -47,6 +47,20 @@ def symbol_job(account_id, symbol_name):
     return out
 
 
+def names_job(account_id):
+    from ctrader_open_api.messages.OpenApiMessages_pb2 import ProtoOASymbolsListReq, ProtoOASymbolsListRes
+
+    def start(send, finish):
+        send(ProtoOASymbolsListReq(ctidTraderAccountId=account_id))
+
+    def receive(payload, send, finish):
+        names = frozenset(s.symbolName for s in payload.symbol)
+        finish(value=names)
+
+    out = {"start": start, "reply": ProtoOASymbolsListRes, "receive": receive}
+    return out
+
+
 def bars_job(account_id, symbol_id, from_s, to_s):
     from ctrader_open_api.messages.OpenApiMessages_pb2 import ProtoOAGetTrendbarsReq, ProtoOAGetTrendbarsRes
     from ctrader_open_api.messages.OpenApiModelMessages_pb2 import ProtoOATrendbarPeriod
@@ -186,6 +200,22 @@ def call(account_id, is_live, timeout, make_job):
         access_token = refresh_shared_tokens(os.environ["CTRADER_CLIENT_ID"], os.environ["CTRADER_CLIENT_SECRET"], access_token)
         out = fetch(account_id, is_live, access_token, timeout, make_job())
     return out
+
+
+@functools.lru_cache(maxsize=None)
+def symbol_names(account_id, is_live):
+    out = call(account_id, is_live, SYMBOL_TIMEOUT, lambda: names_job(account_id))
+    return out
+
+
+def name_of(account_id, is_live, candidates):
+    names = symbol_names(account_id, is_live)
+    hits = [name for name in candidates if name in names]
+    if len(hits) != 1:
+        near = [n for c in candidates for n in difflib.get_close_matches(c, names, 8, 0.4)]
+        raise ValueError(f"후보 {list(candidates)} 중 계좌 {account_id} 에 있는 이름이 {len(hits)}개다. 1개여야 한다: {hits}. "
+                         f"계좌의 비슷한 이름: {near}")
+    return hits[0]
 
 
 @functools.lru_cache(maxsize=None)

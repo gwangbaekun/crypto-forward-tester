@@ -139,29 +139,21 @@ def get_ctrader_config(strategy_id: str) -> dict:
     if not isinstance(strat, dict):
         return {}
 
-    key = strat.get("ctrader_account")
-    if key:
-        if not isinstance(key, (str, int)) or isinstance(key, bool):
-            raise TypeError(
-                f"[{strategy_id}] ctrader_account 는 문자열 또는 정수여야 합니다. "
-                f"got {type(key).__name__}"
-            )
-        from common.ctrader_account_loader import get_all_accounts
-        acct = get_all_accounts().get(str(key)) or {}
-        if not acct:
-            raise ValueError(
-                f"[{strategy_id}] ctrader_account='{key}' 가 "
-                f"ctrader_accounts.yaml 에 없습니다."
-            )
-        return {
-            "ctrader_account_id":   int(key),
-            "ctrader_env":          acct["env"],
-            "ctrader_symbol":       strat["ctrader_symbol"],
-            "ctrader_target_mdd":   acct["target_mdd"],
-            "ctrader_backtest_mdd": strat["ctrader_backtest_mdd"],
-        }
-
-    return {}
+    from common.ctrader_account_loader import bound_to, entry_of, limits, load_ctrader_accounts
+    symbols = bound_to(strategy_id)
+    if not symbols:
+        return {}
+    entry = entry_of(symbols[0])
+    out = {
+        "ctrader_account_id":   int(entry["account"]),
+        "ctrader_env":          load_ctrader_accounts()["env"],
+        "ctrader_symbol":       symbols[0],
+        "ctrader_names":        tuple(entry["names"]),
+        "ctrader_limits":       limits(),
+        "ctrader_backtest_mdd": strat["ctrader_backtest_mdd"],
+        "ctrader_backtest_worst_day": strat["ctrader_backtest_worst_day"],
+    }
+    return out
 
 
 def is_alerts_enabled(strategy_id: str) -> bool:

@@ -511,7 +511,7 @@ class CTraderExecutor:
             q = await asyncio.to_thread(ctrader_sizing.quote, self._sizing, current_price)
             volume = q["volume"]
             print(
-                f"[cTrader] 사이징: 잔고 ${q['balance']:,.2f} × {q['target_mdd']} ÷ {q['backtest_mdd']} "
+                f"[cTrader] 사이징: 잔고 ${q['balance']:,.2f} × {q['size']:.4f} "
                 f"= ${q['notional_usd']:,.0f} / {current_price:,.2f} -> volume={volume} (${q['order_usd']:,.0f})"
             )
         else:
