@@ -13,7 +13,6 @@ from features.strategy.btc_cellophane_data.buffer import Buffer
 from features.strategy.nas100_cellophane_data.buffer import Buffer as NasBuffer
 
 PAST_CME_FILES = 20
-NAS = {"nas100"}
 
 
 def crypto_z(symbol, sheets, times):
@@ -31,7 +30,7 @@ def nas_z(sheets, times):
     for t, end_s in times:
         buf = NasBuffer(sheets)
         if files is None:
-            files = {r["name"]: r for r in cme_feed.latest_values(PAST_CME_FILES, {}, buf.cme_wanted)}
+            files = {r["name"]: r for r in cme_feed.latest_values(buf.cme_count + PAST_CME_FILES, {}, buf.cme_wanted)}
         buf.cme_files = files
         buf.refresh(end_s)
         yield t, [buf.z_at(s, end_s) for s in sheets]
@@ -42,9 +41,11 @@ def main():
     ap.add_argument("--symbol", required=True)
     symbol = ap.parse_args().symbol
     backtest = json.loads(sys.stdin.read())
-    sheets = [{"id": b["id"], "term": b["term"]} for b in backtest]
+    crypto = symbol in cme_feed.CONTRACTS
+    keys = ("id", "term") if crypto else ("id", "term", "d")
+    sheets = [{k: b[k] for k in keys} for b in backtest]
     times = [(t, int(dt.datetime.fromisoformat(t).replace(tzinfo=dt.timezone.utc).timestamp())) for t in backtest[0]["z"]]
-    rows = nas_z(sheets, times) if symbol in NAS else crypto_z(symbol, sheets, times)
+    rows = crypto_z(symbol, sheets, times) if crypto else nas_z(sheets, times)
     print(f"{'side':5s} {'sheet':45s} {'term':>4s} {'time (UTC)':16s} {'backtest z':>11s} {'forward z':>11s} {'diff':>9s}")
     for t, forward in rows:
         for b, fz in zip(backtest, forward):

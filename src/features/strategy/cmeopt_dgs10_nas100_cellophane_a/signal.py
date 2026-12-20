@@ -31,7 +31,7 @@ EXITS = {side: exit_of(side) for side in SIDES}
 def sheets_of(side):
     sheets = []
     for s in CFG[side]["sheets"]:
-        sheet = {"id": s["id"], "term": int(s["term"]), "tail": s["tail"], "c_in": float(s["c_in"])}
+        sheet = {"id": s["id"], "term": int(s["term"]), "d": float(s["d"]), "tail": s["tail"], "c_in": float(s["c_in"])}
         if EXITS[side]["mode"] == "decay":
             sheet["c_out"] = float(s["c_out"])
         source_of(sheet["id"])

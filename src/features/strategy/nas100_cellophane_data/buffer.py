@@ -7,15 +7,14 @@ import numpy as np
 
 from ..btc_cellophane_data import cme_feed
 from ..btc_cellophane_data.buffer import CME_START_HOUR_UTC, NotReady, robust_z
-from . import cboe_feed, finra_feed, fred_feed
-from .config_loader import needed
+from . import finra_feed, fred_feed
+from .config_loader import ffd_weights, rows_needed
 
 DAY = 86400
-TOLERANCE = {"finra": 7 * DAY, "macro": 21 * DAY, "fred": 21 * DAY, "cme": 7 * DAY}
-CBOE = {"VIXCLS": "VIX"}
-FRED = {"DGS10"}
+TOLERANCE = {"finra": 7 * DAY, "fred": 21 * DAY, "cme": 7 * DAY}
+FRED = {"DGS10", "T10Y2Y", "VIXCLS", "RRPONTSYD", "SOFR"}
 FINRA_COLUMNS = {"short_volume", "short_exempt_volume", "total_volume"}
-CME_FIELDS = {"open_interest", "mtd_adv"}
+CME_FIELDS = {"open_interest", "mtd_adv", "globex_volume", "otc_volume", "volume"}
 CME_SPARE_FILES = 4
 FINRA_DUE_HOUR_UTC = 20
 BACKFILL_DAYS = 3
@@ -25,8 +24,6 @@ def source_of(sheet_id):
     parts = sheet_id.split(".")
     if parts[0] == "finra" and len(parts) == 3 and parts[2] in FINRA_COLUMNS:
         return "finra"
-    if parts[0] == "macro" and len(parts) == 3 and parts[1] in CBOE and parts[2] == "value":
-        return "macro"
     if parts[0] == "macro" and len(parts) == 3 and parts[1] in FRED and parts[2] == "value":
         return "fred"
     if parts[0] == "cme" and len(parts) == 5 and parts[4] in CME_FIELDS:
@@ -58,10 +55,10 @@ class Buffer:
         for s in cme:
             key, field = cme_key(s["id"])
             self.cme_wanted.setdefault(key, []).append(field)
-        self.cme_count = max(needed(s["term"]) for s in cme) + 2 + CME_SPARE_FILES if cme else 0
+        self.cme_count = max(rows_needed(s) for s in cme) + 2 + CME_SPARE_FILES if cme else 0
 
     def backfill_start(self, sheet, today):
-        out = today - dt.timedelta(days=int(needed(sheet["term"]) * 7 / 5) + 14 * BACKFILL_DAYS)
+        out = today - dt.timedelta(days=int(rows_needed(sheet) * 7 / 5) + 14 * BACKFILL_DAYS)
         return out
 
     def finra(self, sheet, now):
@@ -78,29 +75,12 @@ class Buffer:
         out = have + fresh
         return out
 
-    def macro(self, sheet, now):
-        name = CBOE[sheet["id"].split(".")[1]]
-        have = self.rows[sheet["id"]]
-        today = now.date()
-        start = have[-1][1] + dt.timedelta(days=1) if have else self.backfill_start(sheet, today)
-        got, published = cboe_feed.rows(name, start)
-        if not have:
-            fresh = [(cboe_feed.day_end_s(d), d, v) for d, v in got]
-            return fresh
-        fresh = [(max(cboe_feed.day_end_s(d), published), d, v) for d, v in got if d > have[-1][1]]
-        out = have + fresh
-        return out
-
     def fred(self, sheet, now):
         series = sheet["id"].split(".")[1]
         have = self.rows[sheet["id"]]
         today = now.date()
         start = have[-1][1] + dt.timedelta(days=1) if have else self.backfill_start(sheet, today)
-        got, published = fred_feed.rows(series, start)
-        if not have:
-            fresh = [(fred_feed.release_s(d), d, v) for d, v in got]
-            return fresh
-        fresh = [(max(fred_feed.release_s(d), published), d, v) for d, v in got if d > have[-1][1]]
+        fresh = fred_feed.rows(series, start)
         out = have + fresh
         return out
 
@@ -125,18 +105,22 @@ class Buffer:
 
     def refresh(self, end_s):
         now = dt.datetime.fromtimestamp(end_s, dt.timezone.utc)
-        fetch = {"finra": self.finra, "macro": self.macro, "fred": self.fred, "cme": self.cme}
+        fetch = {"finra": self.finra, "fred": self.fred, "cme": self.cme}
         for sid, sheet in self.sheets.items():
             got = fetch[source_of(sid)](sheet, now)
             kept = dedupe([r for r in got if r[0] <= end_s])
-            if len(kept) < needed(sheet["term"]):
-                raise NotReady(f"{sid}: 값이 {len(kept)}개다. {needed(sheet['term'])}개가 필요하다")
-            self.rows[sid] = kept[-needed(sheet["term"]) - 2:]
+            if len(kept) < rows_needed(sheet):
+                raise NotReady(f"{sid}: 값이 {len(kept)}개다. {rows_needed(sheet)}개가 필요하다")
+            self.rows[sid] = kept[-rows_needed(sheet) - 2:]
 
     def native(self, sheet):
         rows = self.rows[sheet["id"]]
-        z = robust_z(np.array([v for _, _, v in rows], dtype="float64"), sheet["term"])
-        out = [(r[0], float(x)) for r, x in zip(rows, z)]
+        weights = ffd_weights(sheet["d"])
+        if len(weights) > len(rows):
+            raise ValueError(f"{sheet['id']}: 분수 차분 가중치 {len(weights)}개가 값 {len(rows)}개보다 많다")
+        values = np.convolve(np.array([v for _, _, v in rows], dtype="float64"), weights, mode="valid")
+        z = robust_z(values, sheet["term"])
+        out = [(r[0], float(x)) for r, x in zip(rows[len(weights) - 1:], z)]
         return out
 
     def z_at(self, sheet, ts):

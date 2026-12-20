@@ -4,14 +4,13 @@ symbol: NAS100
 entry_tf: 5m
 backtest_file: backtest_quant/src/strategies/nasdaq/nas100_cellophane_same_direction_overlap/pair_favorites.json
 backtest: {fee: ftmo, trades: 115, profit_factor: 2.38, compound_pct: 225.5, mdd_pct: 12.2, worst_day_pct: -3.2}
-price: {ctid: 49631616, is_live: false, symbol_name: US TECH 100}
 long:
   exit: {mode: fixed, sl_pct: 3.0, rr_ratio: 1.5}
   sheets:
-    - {id: cme.NQ.O.E-MINI NASDAQ 100 PUT.mtd_adv, term: 5, tail: high, c_in: 0.6744907594765952}
-    - {id: macro.DGS10.value, term: 5, tail: low, c_in: -0.6744907594765952}
+    - {id: cme.NQ.O.E-MINI NASDAQ 100 PUT.mtd_adv, term: 5, tail: high, d: 0.0, c_in: 0.6744907594765952}
+    - {id: macro.DGS10.value, term: 5, tail: low, d: 0.0, c_in: -0.6744907594765952}
 short:
   exit: {mode: decay, sl_pct: 2.0}
   sheets:
-    - {id: cme.NQ.O.E-MINI NASDAQ 100 PUT.open_interest, term: 5, tail: low, c_in: 0.3920698409777107, c_out: 0.6744907594765952}
-    - {id: macro.DGS10.value, term: 10, tail: high, c_in: 0.7306983227663123, c_out: 0.1037678091502502}
+    - {id: cme.NQ.O.E-MINI NASDAQ 100 PUT.open_interest, term: 5, tail: low, d: 0.0, c_in: 0.3920698409777107, c_out: 0.6744907594765952}
+    - {id: macro.DGS10.value, term: 10, tail: high, d: 0.0, c_in: 0.7306983227663123, c_out: 0.1037678091502502}

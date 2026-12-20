@@ -101,8 +101,14 @@ def find_columns(header):
             idx["fo"] = i
         elif "product description" in low:
             idx["product"] = i
+        elif "globex" in low:
+            idx["globex_volume"] = i
+        elif "otc" in low:
+            idx["otc_volume"] = i
         elif "adv" in low:
             idx["mtd_adv"] = i
+        elif "total" in low and "volume" in low:
+            idx["volume"] = i
         elif "open" in low and "interest" in low:
             idx["open_interest"] = i
     missing = {"symbol", "fo", "product", "open_interest"} - idx.keys()
