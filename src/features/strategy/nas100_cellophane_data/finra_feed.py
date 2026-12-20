@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import datetime as dt
-from email.utils import parsedate_to_datetime
 
 import httpx
 
 URL = "https://cdn.finra.org/equity/regsho/daily/CNMSshvol{day}.txt"
 HEADER = "Date|Symbol|ShortVolume|ShortExemptVolume|TotalVolume|Market"
+AVAILABLE_HOUR_UTC = 23
 COLUMN = {"short_volume": 2, "short_exempt_volume": 3, "total_volume": 4}
 
 
@@ -15,19 +15,14 @@ def day_file(day, symbol, column):
     if r.status_code == 403:
         return None
     r.raise_for_status()
-    stamp = r.headers.get("Last-Modified")
-    if stamp is None:
-        raise ValueError(f"{day}: 200 인데 Last-Modified 가 없다")
-    published = parsedate_to_datetime(stamp).astimezone(dt.timezone.utc)
-    if published.date() < day:
-        raise ValueError(f"{day}: 올린 시각이 거래일보다 이르다: {published}")
     lines = r.text.splitlines()
     if lines[0] != HEADER:
         raise ValueError(f"{day}: 헤더가 다르다: {lines[0]}")
     hits = [line.split("|") for line in lines[1:] if line.split("|")[1:2] == [symbol]]
     if len(hits) != 1:
         raise ValueError(f"{day}: {symbol} 줄이 {len(hits)}개다")
-    out = (int(published.timestamp()), day, float(hits[0][COLUMN[column]]))
+    available = dt.datetime.combine(day, dt.time(AVAILABLE_HOUR_UTC), tzinfo=dt.timezone.utc)
+    out = (int(available.timestamp()), day, float(hits[0][COLUMN[column]]))
     return out
 
 
