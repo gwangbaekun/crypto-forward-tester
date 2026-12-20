@@ -1,0 +1,19 @@
+strategy_id: corn_cmeopt_rrp_cellophane_a
+strategy_name: Corn CME Option RRP Cellophane A 5m
+symbol: CORN
+entry_tf: 5m
+feed: daily
+backtest_url: "http://localhost:8000/research/cellophane/corn/pair?long=http%3A%2F%2Flocalhost%3A8000%2Fresearch%2Fcellophane%2Fcorn%2F%3Fcombo%3D767%26sheets%3D%255B%257B%2522id%2522%253A%2522cme.C.O.CORN%2BPUT.otc_volume%2522%252C%2522scale%2522%253A0.25%252C%2522p%2522%253A0.25%257D%252C%257B%2522id%2522%253A%2522cme.C.O.CORN%2BPUT.volume%2522%252C%2522scale%2522%253A1.0%252C%2522p%2522%253A0.25%257D%255D%26mode%3Ddecay%26rr_ratio%3D0.0%26sl_atr_mult%3D0.0%26sl_pct%3D1&short=http%3A%2F%2Flocalhost%3A8000%2Fresearch%2Fcellophane%2Fcorn%2F%3Fcombo%3D810%26sheets%3D%255B%257B%2522id%2522%253A%2522cme.C.O.CORN%2BPUT.volume%2522%252C%2522scale%2522%253A0.25%252C%2522p%2522%253A0.25%257D%252C%257B%2522id%2522%253A%2522macro.RRPONTSYD.value%2522%252C%2522scale%2522%253A2.0%252C%2522p%2522%253A0.25%257D%255D%26mode%3Datr%26rr_ratio%3D3%26sl_atr_mult%3D0.5%26sl_pct%3D0.0&fee_model=ftmo_swing"
+backtest: {fee: ftmo_swing, trades: 109, profit_factor: 1.86, compound_pct: 50.9, mdd_pct: 4.26, worst_day_pct: -1.33}
+atr_days: 14
+preview_balance_usd: 10000
+long:
+  exit: {mode: decay, sl_pct: 1.0}
+  sheets:
+    - {id: cme.C.O.CORN PUT.otc_volume, term: 5, d: 0.0, tail: low, c_in: -0.6744907594765952, c_out: 0.0}
+    - {id: cme.C.O.CORN PUT.volume, term: 21, d: 0.0, tail: low, c_in: -0.6134638031666629, c_out: 0.0}
+short:
+  exit: {mode: atr, rr_ratio: 3.0, sl_atr_mult: 0.5}
+  sheets:
+    - {id: cme.C.O.CORN PUT.volume, term: 5, d: 0.0, tail: high, c_in: 0.6744907594765952}
+    - {id: macro.RRPONTSYD.value, term: 42, d: 0.0, tail: high, c_in: 0.17307211490395247}

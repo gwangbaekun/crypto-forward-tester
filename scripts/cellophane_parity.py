@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from features.strategy.btc_cellophane_data import cme_feed, config_loader as C
 from features.strategy.btc_cellophane_data.buffer import Buffer
+from features.strategy.cellophane.feeds import binance_rows, binance_z
 from features.strategy.nas100_cellophane_data.buffer import Buffer as NasBuffer
 
 PAST_CME_FILES = 20
@@ -18,11 +19,11 @@ PAST_CME_FILES = 20
 def crypto_z(symbol, sheets, times):
     cme = {r["name"]: r for r in cme_feed.latest(symbol, PAST_CME_FILES, {})}
     for t, end_s in times:
-        buf = Buffer(symbol, C.sizes(sheets))
+        buf = Buffer(symbol, C.sizes([binance_rows(s) for s in sheets]))
         buf.cme = cme
         buf.refresh(end_s)
         cme = buf.cme
-        yield t, [buf.z(s)[1] for s in sheets]
+        yield t, [binance_z(buf, s)[1] for s in sheets]
 
 
 def nas_z(sheets, times):
@@ -42,7 +43,7 @@ def main():
     symbol = ap.parse_args().symbol
     backtest = json.loads(sys.stdin.read())
     crypto = symbol in cme_feed.CONTRACTS
-    keys = ("id", "term") if crypto else ("id", "term", "d")
+    keys = ("id", "term", "d")
     sheets = [{k: b[k] for k in keys} for b in backtest]
     times = [(t, int(dt.datetime.fromisoformat(t).replace(tzinfo=dt.timezone.utc).timestamp())) for t in backtest[0]["z"]]
     rows = crypto_z(symbol, sheets, times) if crypto else nas_z(sheets, times)

@@ -1,0 +1,19 @@
+strategy_id: hk50_cmefx_finra_cellophane_a
+strategy_name: HK50 CME FX FINRA Cellophane A 5m
+symbol: HK50
+entry_tf: 5m
+feed: daily
+backtest_url: "http://localhost:8000/research/cellophane/hk50/pair?long=http%3A%2F%2Flocalhost%3A8000%2Fresearch%2Fcellophane%2Fhk50%2F%3Fcombo%3D135%26sheets%3D%255B%257B%2522id%2522%253A%2522cme.CNH.F.USD%252FOFFSHORE%2BRMB%2B%2528CNH%2529%2BFUTURE.globex_volume%2522%252C%2522scale%2522%253A1.0%252C%2522p%2522%253A0.25%257D%252C%257B%2522id%2522%253A%2522macro.SOFR.value%2522%252C%2522scale%2522%253A4.0%252C%2522p%2522%253A0.25%257D%255D%26mode%3Datr%26rr_ratio%3D3%26sl_atr_mult%3D0.5%26sl_pct%3D0.0&short=http%3A%2F%2Flocalhost%3A8000%2Fresearch%2Fcellophane%2Fhk50%2F%3Fcombo%3D1310%26sheets%3D%255B%257B%2522id%2522%253A%2522finra.MCHI.short_exempt_volume%2522%252C%2522scale%2522%253A0.75%252C%2522p%2522%253A0.25%257D%252C%257B%2522id%2522%253A%2522finra.MCHI.total_volume%2522%252C%2522scale%2522%253A1.5%252C%2522p%2522%253A0.25%257D%255D%26mode%3Datr%26rr_ratio%3D1.5%26sl_atr_mult%3D0.5%26sl_pct%3D0.0&fee_model=ftmo_swing"
+backtest: {fee: ftmo_swing, trades: 109, profit_factor: 2.57, compound_pct: 127.5, mdd_pct: 4.93, worst_day_pct: -1.85}
+atr_days: 14
+preview_balance_usd: 10000
+long:
+  exit: {mode: atr, rr_ratio: 3.0, sl_atr_mult: 0.5}
+  sheets:
+    - {id: cme.CNH.F.USD/OFFSHORE RMB (CNH) FUTURE.globex_volume, term: 21, d: 0.0, tail: low, c_in: -0.5413388619747431}
+    - {id: macro.SOFR.value, term: 84, d: 0.5, tail: low, c_in: -0.5481360520676739}
+short:
+  exit: {mode: atr, rr_ratio: 1.5, sl_atr_mult: 0.5}
+  sheets:
+    - {id: finra.MCHI.short_exempt_volume, term: 16, d: 0.0, tail: low, c_in: -0.47909176652304153}
+    - {id: finra.MCHI.total_volume, term: 32, d: 0.0, tail: high, c_in: 0.9178653219480305}

@@ -375,3 +375,355 @@ cmeopt_dgs10_nas100_cellophane_a:
   tick:
     module: features.strategy.cmeopt_dgs10_nas100_cellophane_a.forward_test_runner
     fn: get_state
+
+gold_cmevol_rates_cellophane_a:
+  enabled: true
+  monitoring: true
+  symbol: "GOLD"
+  tick_interval: 300
+  intrabar_exit: false
+  timeframes: ["5m"]
+  entry_tf: "5m"
+  strategy_tag: gold_cmevol_rates_cellophane_a
+  label: "Gold CME Volume Rates Cellophane A 5m"
+  emoji: "🧪"
+  telegram_alerts: true
+  discord_alerts: false
+  binance_live: false
+  ctrader_live: false
+  ctrader_backtest_mdd: 3.97
+  ctrader_backtest_worst_day: -1.98
+  price_buffer: {primary: ctrader, source: yfinance, symbol: "GC=F"}
+  tick:
+    module: features.strategy.gold_cmevol_rates_cellophane_a
+    fn: get_state
+
+corn_cmeopt_rrp_cellophane_a:
+  enabled: true
+  monitoring: true
+  symbol: "CORN"
+  tick_interval: 300
+  intrabar_exit: false
+  timeframes: ["5m"]
+  entry_tf: "5m"
+  strategy_tag: corn_cmeopt_rrp_cellophane_a
+  label: "Corn CME Option RRP Cellophane A 5m"
+  emoji: "🧪"
+  telegram_alerts: true
+  discord_alerts: false
+  binance_live: false
+  ctrader_live: false
+  ctrader_backtest_mdd: 4.26
+  ctrader_backtest_worst_day: -1.33
+  price_buffer: {primary: ctrader, source: yfinance, symbol: "ZC=F"}
+  tick:
+    module: features.strategy.corn_cmeopt_rrp_cellophane_a
+    fn: get_state
+
+dax_cmefx_finra_cellophane_a:
+  enabled: true
+  monitoring: true
+  symbol: "DAX"
+  tick_interval: 300
+  intrabar_exit: false
+  timeframes: ["5m"]
+  entry_tf: "5m"
+  strategy_tag: dax_cmefx_finra_cellophane_a
+  label: "DAX CME FX FINRA Cellophane A 5m"
+  emoji: "🧪"
+  telegram_alerts: true
+  discord_alerts: false
+  binance_live: false
+  ctrader_live: false
+  ctrader_backtest_mdd: 2.88
+  ctrader_backtest_worst_day: -1.33
+  price_buffer: {primary: ctrader, source: yfinance, symbol: "^GDAXI"}
+  tick:
+    module: features.strategy.dax_cmefx_finra_cellophane_a
+    fn: get_state
+
+eu50_finra_rates_cellophane_a:
+  enabled: true
+  monitoring: true
+  symbol: "EU50"
+  tick_interval: 300
+  intrabar_exit: false
+  timeframes: ["5m"]
+  entry_tf: "5m"
+  strategy_tag: eu50_finra_rates_cellophane_a
+  label: "EU50 FINRA Rates Cellophane A 5m"
+  emoji: "🧪"
+  telegram_alerts: true
+  discord_alerts: false
+  binance_live: false
+  ctrader_live: false
+  ctrader_backtest_mdd: 2.86
+  ctrader_backtest_worst_day: -1.33
+  price_buffer: {primary: ctrader, source: yfinance, symbol: "^STOXX50E"}
+  tick:
+    module: features.strategy.eu50_finra_rates_cellophane_a
+    fn: get_state
+
+eurusd_cmefx_vix_cellophane_a:
+  enabled: true
+  monitoring: true
+  symbol: "EURUSD"
+  tick_interval: 300
+  intrabar_exit: false
+  timeframes: ["5m"]
+  entry_tf: "5m"
+  strategy_tag: eurusd_cmefx_vix_cellophane_a
+  label: "EURUSD CME FX VIX Cellophane A 5m"
+  emoji: "🧪"
+  telegram_alerts: true
+  discord_alerts: false
+  binance_live: false
+  ctrader_live: false
+  ctrader_backtest_mdd: 1.65
+  ctrader_backtest_worst_day: -1.02
+  price_buffer: {primary: ctrader, source: yfinance, symbol: "EURUSD=X"}
+  tick:
+    module: features.strategy.eurusd_cmefx_vix_cellophane_a
+    fn: get_state
+
+gbpusd_cmefx_rates_cellophane_a:
+  enabled: true
+  monitoring: true
+  symbol: "GBPUSD"
+  tick_interval: 300
+  intrabar_exit: false
+  timeframes: ["5m"]
+  entry_tf: "5m"
+  strategy_tag: gbpusd_cmefx_rates_cellophane_a
+  label: "GBPUSD CME FX Rates Cellophane A 5m"
+  emoji: "🧪"
+  telegram_alerts: true
+  discord_alerts: false
+  binance_live: false
+  ctrader_live: false
+  ctrader_backtest_mdd: 2.03
+  ctrader_backtest_worst_day: -0.72
+  price_buffer: {primary: ctrader, source: yfinance, symbol: "GBPUSD=X"}
+  tick:
+    module: features.strategy.gbpusd_cmefx_rates_cellophane_a
+    fn: get_state
+
+hk50_cmefx_finra_cellophane_a:
+  enabled: true
+  monitoring: true
+  symbol: "HK50"
+  tick_interval: 300
+  intrabar_exit: false
+  timeframes: ["5m"]
+  entry_tf: "5m"
+  strategy_tag: hk50_cmefx_finra_cellophane_a
+  label: "HK50 CME FX FINRA Cellophane A 5m"
+  emoji: "🧪"
+  telegram_alerts: true
+  discord_alerts: false
+  binance_live: false
+  ctrader_live: false
+  ctrader_backtest_mdd: 4.93
+  ctrader_backtest_worst_day: -1.85
+  price_buffer: {primary: ctrader, source: yfinance, symbol: "^HSI"}
+  tick:
+    module: features.strategy.hk50_cmefx_finra_cellophane_a
+    fn: get_state
+
+natgas_cmevol_cellophane_a:
+  enabled: true
+  monitoring: true
+  symbol: "NATGAS"
+  tick_interval: 300
+  intrabar_exit: false
+  timeframes: ["5m"]
+  entry_tf: "5m"
+  strategy_tag: natgas_cmevol_cellophane_a
+  label: "Natgas CME Volume Cellophane A 5m"
+  emoji: "🧪"
+  telegram_alerts: true
+  discord_alerts: false
+  binance_live: false
+  ctrader_live: false
+  ctrader_backtest_mdd: 8.5
+  ctrader_backtest_worst_day: -4.52
+  price_buffer: {primary: ctrader, source: yfinance, symbol: "NG=F"}
+  tick:
+    module: features.strategy.natgas_cmevol_cellophane_a
+    fn: get_state
+
+oil_cmeopt_cellophane_a:
+  enabled: true
+  monitoring: true
+  symbol: "OIL"
+  tick_interval: 300
+  intrabar_exit: false
+  timeframes: ["5m"]
+  entry_tf: "5m"
+  strategy_tag: oil_cmeopt_cellophane_a
+  label: "Oil CME Option Cellophane A 5m"
+  emoji: "🧪"
+  telegram_alerts: true
+  discord_alerts: false
+  binance_live: false
+  ctrader_live: false
+  ctrader_backtest_mdd: 6.88
+  ctrader_backtest_worst_day: -3.02
+  price_buffer: {primary: ctrader, source: yfinance, symbol: "CL=F"}
+  tick:
+    module: features.strategy.oil_cmeopt_cellophane_a
+    fn: get_state
+
+soybean_cmevol_vix_cellophane_a:
+  enabled: true
+  monitoring: true
+  symbol: "SOYBEAN"
+  tick_interval: 300
+  intrabar_exit: false
+  timeframes: ["5m"]
+  entry_tf: "5m"
+  strategy_tag: soybean_cmevol_vix_cellophane_a
+  label: "Soybean CME Volume VIX Cellophane A 5m"
+  emoji: "🧪"
+  telegram_alerts: true
+  discord_alerts: false
+  binance_live: false
+  ctrader_live: false
+  ctrader_backtest_mdd: 3.14
+  ctrader_backtest_worst_day: -1.19
+  price_buffer: {primary: ctrader, source: yfinance, symbol: "ZS=F"}
+  tick:
+    module: features.strategy.soybean_cmevol_vix_cellophane_a
+    fn: get_state
+
+sp500_cmeoi_rates_cellophane_a:
+  enabled: true
+  monitoring: true
+  symbol: "SP500"
+  tick_interval: 300
+  intrabar_exit: false
+  timeframes: ["5m"]
+  entry_tf: "5m"
+  strategy_tag: sp500_cmeoi_rates_cellophane_a
+  label: "SP500 CME OI Rates Cellophane A 5m"
+  emoji: "🧪"
+  telegram_alerts: true
+  discord_alerts: false
+  binance_live: false
+  ctrader_live: false
+  ctrader_backtest_mdd: 4.11
+  ctrader_backtest_worst_day: -2.11
+  price_buffer: {primary: ctrader, source: yfinance, symbol: "ES=F"}
+  tick:
+    module: features.strategy.sp500_cmeoi_rates_cellophane_a
+    fn: get_state
+
+us2000_cmeopt_sofr_cellophane_a:
+  enabled: true
+  monitoring: true
+  symbol: "US2000"
+  tick_interval: 300
+  intrabar_exit: false
+  timeframes: ["5m"]
+  entry_tf: "5m"
+  strategy_tag: us2000_cmeopt_sofr_cellophane_a
+  label: "US2000 CME Option SOFR Cellophane A 5m"
+  emoji: "🧪"
+  telegram_alerts: true
+  discord_alerts: false
+  binance_live: false
+  ctrader_live: false
+  ctrader_backtest_mdd: 4.23
+  ctrader_backtest_worst_day: -2.02
+  price_buffer: {primary: ctrader, source: yfinance, symbol: "RTY=F"}
+  tick:
+    module: features.strategy.us2000_cmeopt_sofr_cellophane_a
+    fn: get_state
+
+us30_cmevol_rates_cellophane_a:
+  enabled: true
+  monitoring: true
+  symbol: "US30"
+  tick_interval: 300
+  intrabar_exit: false
+  timeframes: ["5m"]
+  entry_tf: "5m"
+  strategy_tag: us30_cmevol_rates_cellophane_a
+  label: "US30 CME Volume Rates Cellophane A 5m"
+  emoji: "🧪"
+  telegram_alerts: true
+  discord_alerts: false
+  binance_live: false
+  ctrader_live: false
+  ctrader_backtest_mdd: 4.1
+  ctrader_backtest_worst_day: -2.5
+  price_buffer: {primary: ctrader, source: yfinance, symbol: "YM=F"}
+  tick:
+    module: features.strategy.us30_cmevol_rates_cellophane_a
+    fn: get_state
+
+btc_oi_lsr_cellophane_a:
+  enabled: true
+  monitoring: true
+  symbol: "BTC"
+  tick_interval: 300
+  intrabar_exit: false
+  timeframes: ["5m"]
+  entry_tf: "5m"
+  strategy_tag: btc_oi_lsr_cellophane_a
+  label: "BTC OI LSR Cellophane A 5m"
+  emoji: "🧪"
+  telegram_alerts: true
+  discord_alerts: false
+  binance_live: false
+  ctrader_live: false
+  ctrader_backtest_mdd: 9.02
+  ctrader_backtest_worst_day: -3.7
+  price_buffer: {primary: ctrader, source: yfinance, symbol: "BTC-USD"}
+  tick:
+    module: features.strategy.btc_oi_lsr_cellophane_a
+    fn: get_state
+
+eth_lsr_oi_cellophane_a:
+  enabled: true
+  monitoring: true
+  symbol: "ETH"
+  tick_interval: 300
+  intrabar_exit: false
+  timeframes: ["5m"]
+  entry_tf: "5m"
+  strategy_tag: eth_lsr_oi_cellophane_a
+  label: "ETH LSR OI Cellophane A 5m"
+  emoji: "🧪"
+  telegram_alerts: true
+  discord_alerts: false
+  binance_live: false
+  ctrader_live: false
+  ctrader_backtest_mdd: 9.03
+  ctrader_backtest_worst_day: -3.24
+  price_buffer: {primary: ctrader, source: yfinance, symbol: "ETH-USD"}
+  tick:
+    module: features.strategy.eth_lsr_oi_cellophane_a
+    fn: get_state
+
+nas100_cmeopt_rates_cellophane_a:
+  enabled: true
+  monitoring: true
+  symbol: "NAS100"
+  tick_interval: 300
+  intrabar_exit: false
+  timeframes: ["5m"]
+  entry_tf: "5m"
+  strategy_tag: nas100_cmeopt_rates_cellophane_a
+  label: "NAS100 CME Option Rates Cellophane A 5m"
+  emoji: "🧪"
+  telegram_alerts: true
+  discord_alerts: false
+  binance_live: false
+  ctrader_live: false
+  ctrader_backtest_mdd: 2.49
+  ctrader_backtest_worst_day: -2.15
+  price_buffer: {primary: ctrader, source: yfinance, symbol: "NQ=F"}
+  tick:
+    module: features.strategy.nas100_cmeopt_rates_cellophane_a
+    fn: get_state

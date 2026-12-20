@@ -1,0 +1,19 @@
+strategy_id: oil_cmeopt_cellophane_a
+strategy_name: Oil CME Option Cellophane A 5m
+symbol: OIL
+entry_tf: 5m
+feed: daily
+backtest_url: "http://localhost:8000/research/cellophane/oil/pair?long=http%3A%2F%2Flocalhost%3A8000%2Fresearch%2Fcellophane%2Foil%2F%3Fcombo%3D463%26sheets%3D%255B%257B%2522id%2522%253A%2522cme.7A.O.WTI%2BCRUDE%2BOIL%2BCAL%2BSPREAD%2BFINANCIALLY%2BSETTLED%2B%2BCONTRACT%2B1%2BMON%2BPUT.open_interest%2522%252C%2522scale%2522%253A0.75%252C%2522p%2522%253A0.25%257D%252C%257B%2522id%2522%253A%2522cme.LO.O.CRUDE%2BOIL%2BLIGHT%2BSWEET%2BPUT.volume%2522%252C%2522scale%2522%253A4.0%252C%2522p%2522%253A0.25%257D%255D%26mode%3Ddecay%26rr_ratio%3D0.0%26sl_atr_mult%3D0.0%26sl_pct%3D3&short=http%3A%2F%2Flocalhost%3A8000%2Fresearch%2Fcellophane%2Foil%2F%3Fcombo%3D882%26sheets%3D%255B%257B%2522id%2522%253A%2522cme.LO.O.CRUDE%2BOIL%2BLIGHT%2BSWEET%2BCALL.globex_volume%2522%252C%2522scale%2522%253A0.5%252C%2522p%2522%253A0.25%257D%252C%257B%2522id%2522%253A%2522cme.LO.O.CRUDE%2BOIL%2BLIGHT%2BSWEET%2BPUT.mtd_adv%2522%252C%2522scale%2522%253A0.5%252C%2522p%2522%253A0.25%257D%255D%26mode%3Dfixed%26rr_ratio%3D1.5%26sl_atr_mult%3D0.0%26sl_pct%3D1&fee_model=ftmo_swing"
+backtest: {fee: ftmo_swing, trades: 129, profit_factor: 2.89, compound_pct: 242.1, mdd_pct: 6.88, worst_day_pct: -3.02}
+atr_days: 14
+preview_balance_usd: 10000
+long:
+  exit: {mode: decay, sl_pct: 3.0}
+  sheets:
+    - {id: cme.7A.O.WTI CRUDE OIL CAL SPREAD FINANCIALLY SETTLED  CONTRACT 1 MON PUT.open_interest, term: 16, d: 0.0, tail: low, c_in: -0.6599319086707482, c_out: 0.061550487556799566}
+    - {id: cme.LO.O.CRUDE OIL LIGHT SWEET PUT.volume, term: 84, d: 0.0, tail: low, c_in: -0.5906688353163119, c_out: 0.022858170652585868}
+short:
+  exit: {mode: fixed, sl_pct: 1.0, rr_ratio: 1.5}
+  sheets:
+    - {id: cme.LO.O.CRUDE OIL LIGHT SWEET CALL.globex_volume, term: 10, d: 0.0, tail: high, c_in: 0.7803250070015464}
+    - {id: cme.LO.O.CRUDE OIL LIGHT SWEET PUT.mtd_adv, term: 10, d: 0.0, tail: high, c_in: 0.4483499300845981}

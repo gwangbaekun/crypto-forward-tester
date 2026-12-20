@@ -1,0 +1,19 @@
+strategy_id: gbpusd_cmefx_rates_cellophane_a
+strategy_name: GBPUSD CME FX Rates Cellophane A 5m
+symbol: GBPUSD
+entry_tf: 5m
+feed: daily
+backtest_url: "http://localhost:8000/research/cellophane/gbpusd/pair?long=http%3A%2F%2Flocalhost%3A8000%2Fresearch%2Fcellophane%2Fgbpusd%2F%3Fcombo%3D721%26sheets%3D%255B%257B%2522id%2522%253A%2522macro.T10Y2Y.value%2522%252C%2522scale%2522%253A0.75%252C%2522p%2522%253A0.25%257D%252C%257B%2522id%2522%253A%2522macro.VIXCLS.value%2522%252C%2522scale%2522%253A0.5%252C%2522p%2522%253A0.25%257D%255D%26mode%3Datr%26rr_ratio%3D1.5%26sl_atr_mult%3D0.5%26sl_pct%3D0.0&short=http%3A%2F%2Flocalhost%3A8000%2Fresearch%2Fcellophane%2Fgbpusd%2F%3Fcombo%3D428%26sheets%3D%255B%257B%2522id%2522%253A%2522cme.BP.F.BRITISH%2BPOUND%2BFUTURE.volume%2522%252C%2522scale%2522%253A1.5%252C%2522p%2522%253A0.25%257D%252C%257B%2522id%2522%253A%2522macro.T10Y2Y.value%2522%252C%2522scale%2522%253A0.75%252C%2522p%2522%253A0.25%257D%255D%26mode%3Datr%26rr_ratio%3D3%26sl_atr_mult%3D0.5%26sl_pct%3D0.0&fee_model=ftmo_swing"
+backtest: {fee: ftmo_swing, trades: 125, profit_factor: 2.28, compound_pct: 33.4, mdd_pct: 2.03, worst_day_pct: -0.72}
+atr_days: 14
+preview_balance_usd: 10000
+long:
+  exit: {mode: atr, rr_ratio: 1.5, sl_atr_mult: 0.5}
+  sheets:
+    - {id: macro.T10Y2Y.value, term: 16, d: 0.3, tail: high, c_in: 0.6491085630454088}
+    - {id: macro.VIXCLS.value, term: 10, d: 0.0, tail: high, c_in: 0.6630378004251268}
+short:
+  exit: {mode: atr, rr_ratio: 3.0, sl_atr_mult: 0.5}
+  sheets:
+    - {id: cme.BP.F.BRITISH POUND FUTURE.volume, term: 32, d: 0.0, tail: high, c_in: 0.8770368911856826}
+    - {id: macro.T10Y2Y.value, term: 16, d: 0.3, tail: low, c_in: -0.6763340794537205}

@@ -1,0 +1,19 @@
+strategy_id: dax_cmefx_finra_cellophane_a
+strategy_name: DAX CME FX FINRA Cellophane A 5m
+symbol: DAX
+entry_tf: 5m
+feed: daily
+backtest_url: "http://localhost:8000/research/cellophane/dax/pair?long=http%3A%2F%2Flocalhost%3A8000%2Fresearch%2Fcellophane%2Fdax%2F%3Fcombo%3D93%26sheets%3D%255B%257B%2522id%2522%253A%2522cme.EC.F.EURO%2BFX%2BFUTURE.globex_volume%2522%252C%2522scale%2522%253A4.0%252C%2522p%2522%253A0.25%257D%252C%257B%2522id%2522%253A%2522finra.VGK.short_volume%2522%252C%2522scale%2522%253A0.5%252C%2522p%2522%253A0.25%257D%255D%26mode%3Datr%26rr_ratio%3D1.5%26sl_atr_mult%3D0.5%26sl_pct%3D0.0&short=http%3A%2F%2Flocalhost%3A8000%2Fresearch%2Fcellophane%2Fdax%2F%3Fcombo%3D540%26sheets%3D%255B%257B%2522id%2522%253A%2522cme.EC.F.EURO%2BFX%2BFUTURE.volume%2522%252C%2522scale%2522%253A2.0%252C%2522p%2522%253A0.25%257D%252C%257B%2522id%2522%253A%2522finra.EWG.short_volume%2522%252C%2522scale%2522%253A1.5%252C%2522p%2522%253A0.25%257D%255D%26mode%3Ddecay%26rr_ratio%3D0.0%26sl_atr_mult%3D0.0%26sl_pct%3D1&fee_model=ftmo_swing"
+backtest: {fee: ftmo_swing, trades: 126, profit_factor: 2.60, compound_pct: 67.9, mdd_pct: 2.88, worst_day_pct: -1.33}
+atr_days: 14
+preview_balance_usd: 10000
+long:
+  exit: {mode: atr, rr_ratio: 1.5, sl_atr_mult: 0.5}
+  sheets:
+    - {id: cme.EC.F.EURO FX FUTURE.globex_volume, term: 84, d: 0.0, tail: low, c_in: -0.5522303637620852}
+    - {id: finra.VGK.short_volume, term: 10, d: 0.0, tail: high, c_in: 0.8170550928070845}
+short:
+  exit: {mode: decay, sl_pct: 1.0}
+  sheets:
+    - {id: cme.EC.F.EURO FX FUTURE.volume, term: 42, d: 0.0, tail: high, c_in: 0.8597499799999133, c_out: -0.0028468903266679864}
+    - {id: finra.EWG.short_volume, term: 32, d: 0.0, tail: low, c_in: -0.5558357318159389, c_out: -0.005099898980919283}

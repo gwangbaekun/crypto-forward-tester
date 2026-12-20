@@ -1,0 +1,20 @@
+strategy_id: eth_lsr_oi_cellophane_a
+strategy_name: ETH LSR OI Cellophane A 5m
+symbol: ETH
+entry_tf: 5m
+feed: binance
+binance_symbol: ETHUSDT
+backtest_url: "http://localhost:8000/research/cellophane/ETHUSDT/pair?long=http%3A%2F%2Flocalhost%3A8000%2Fresearch%2Fcellophane%2FETHUSDT%2F%3Fcombo%3D5%26sheets%3D%255B%257B%2522id%2522%253A%2522metrics.count_long_short_ratio%2522%252C%2522scale%2522%253A1.5%252C%2522p%2522%253A0.125%257D%252C%257B%2522id%2522%253A%2522rel.venue.binance_vs_cme_open_interest.ratio%2522%252C%2522scale%2522%253A0.5%252C%2522p%2522%253A0.015625%257D%255D%26mode%3Ddecay%26rr_ratio%3D0.0%26sl_atr_mult%3D0.0%26sl_pct%3D3&short=http%3A%2F%2Flocalhost%3A8000%2Fresearch%2Fcellophane%2FETHUSDT%2F%3Fcombo%3D10%26sheets%3D%255B%257B%2522id%2522%253A%2522metrics.count_long_short_ratio%2522%252C%2522scale%2522%253A4.0%252C%2522p%2522%253A0.125%257D%252C%257B%2522id%2522%253A%2522metrics.sum_open_interest%2522%252C%2522scale%2522%253A2.0%252C%2522p%2522%253A0.25%257D%255D%26mode%3Ddecay%26rr_ratio%3D0.0%26sl_atr_mult%3D0.0%26sl_pct%3D3&fee_model=ftmo"
+backtest: {fee: ftmo, trades: 181, profit_factor: 2.05, compound_pct: 206.1, mdd_pct: 9.03, worst_day_pct: -3.24}
+atr_days: 14
+preview_balance_usd: 10000
+long:
+  exit: {mode: decay, sl_pct: 3.0}
+  sheets:
+    - {id: metrics.count_long_short_ratio, term: 432, d: 0.0, tail: low, c_in: -1.1718242182142664, c_out: -0.6286657339787229}
+    - {id: rel.venue.binance_vs_cme_open_interest.ratio, term: 144, d: 0.0, tail: high, c_in: 7.1354977319986945, c_out: 4.426409842222131}
+short:
+  exit: {mode: decay, sl_pct: 3.0}
+  sheets:
+    - {id: metrics.count_long_short_ratio, term: 1152, d: 0.0, tail: high, c_in: 1.2488258348078025, c_out: 0.6851965100065069}
+    - {id: metrics.sum_open_interest, term: 42, d: 0.35, tail: high, c_in: 0.7633281932068162, c_out: 0.07829563498184673}

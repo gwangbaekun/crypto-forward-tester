@@ -1,0 +1,14 @@
+strategy_id: nas100_cmeopt_rates_cellophane_a
+strategy_name: NAS100 CME Option Rates Cellophane A 5m
+symbol: NAS100
+entry_tf: 5m
+feed: daily
+backtest_url: "http://localhost:8000/research/cellophane/nas100/?combo=1551&sheets=%5B%7B%22id%22%3A%22cme.QN1.O.E-MINI+NASDAQ+100+WKLY+ONE+CALL.open_interest%22%2C%22scale%22%3A1.5%2C%22p%22%3A0.25%7D%2C%7B%22id%22%3A%22macro.DGS10.value%22%2C%22scale%22%3A0.25%2C%22p%22%3A0.25%7D%5D&mode=atr&rr_ratio=1.5&sl_atr_mult=0.5&sl_pct=0.0"
+backtest: {fee: ftmo_swing, trades: 57, profit_factor: 2.38, compound_pct: 33.8, mdd_pct: 2.49, worst_day_pct: -2.15}
+atr_days: 14
+preview_balance_usd: 10000
+long:
+  exit: {mode: atr, rr_ratio: 1.5, sl_atr_mult: 0.5}
+  sheets:
+    - {id: cme.QN1.O.E-MINI NASDAQ 100 WKLY ONE CALL.open_interest, term: 32, d: 0.0, tail: low, c_in: -0.3651798014795887}
+    - {id: macro.DGS10.value, term: 5, d: 0.0, tail: low, c_in: -0.6744907594765952}

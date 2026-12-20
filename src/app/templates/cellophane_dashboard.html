@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ strategy_name }} — Forward Test</title>
+    <meta name="cellophane-monitoring-start" content="{% if monitoring_start_by_default is defined %}{{ monitoring_start_by_default|tojson }}{% else %}true{% endif %}">
+    <script>
+      window.CELLOPHANE_MONITORING_START = document.querySelector('meta[name="cellophane-monitoring-start"]').getAttribute('content') === 'true';
+    </script>
+    <link rel="stylesheet" href="/static/css/dashboard_common.css">
+    <script src="/static/js/forward_test_dashboard.js?v=4"></script>
+</head>
+<body>
+<div class="container">
+
+    <div class="card" style="padding:12px 14px;">
+        <div class="main-header">
+            <div class="header-left">
+                <span class="strategy-tag">🧪 {{ strategy_name }}</span>
+                <span class="symbol-badge" id="symbol-label">{{ symbol }}</span>
+                <span class="status-dot" id="dot"></span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+                <span class="price-display" id="price">—</span>
+                <a href="{{ backtest_url|e }}" class="back" target="_blank">backtest</a>
+                <a href="/" class="back">← Home</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" style="padding:10px 14px">
+        <div class="ctrl">
+            <span class="ctrl-label">Monitor</span>
+            <button id="btn-toggle" class="primary" onclick="toggleMonitor()">Start</button>
+            <button onclick="loadOnce()">Refresh</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">Signal (5m · z)</div>
+        <div class="signal-row">
+            <span class="signal-badge none" id="sig-badge">Idle</span>
+        </div>
+        <div class="metrics-grid" style="margin-top:14px" id="metrics"></div>
+    </div>
+
+    <div class="card">
+        <div class="step-label">Forward Test</div>
+        <div class="card-header">
+            <span>🤖 Forward test P&amp;L</span>
+            <div style="display:flex;gap:6px;align-items:center;">
+                <button onclick="location.href='/quant/{{ strategy_key }}/forward_test/trades?symbol={{ symbol }}'"
+                        style="font-size:0.72rem;padding:3px 8px;">All trades</button>
+                <button onclick="location.href='/quant/{{ strategy_key }}/signal/logs/view?symbol={{ symbol }}'"
+                        style="font-size:0.72rem;padding:3px 8px;">Signal log</button>
+            </div>
+        </div>
+        <div id="forward-stats" style="min-height:60px;color:var(--text-secondary);">Loading…</div>
+        <div id="forward-trades-box" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border-color);">
+            <div style="font-size:0.8rem;font-weight:bold;margin-bottom:8px;color:var(--text-primary);">📋 Recent trades</div>
+            <div id="forward-trades-list" style="font-size:0.75rem;color:var(--text-secondary);">Loading…</div>
+            <div id="forward-trades-pagination" style="margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;"></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="step-label">cTrader sizing</div>
+        <div class="card-header">
+            <span id="ct-label" style="font-size:0.75rem;color:var(--text-secondary);">—</span>
+            <button type="button" onclick="refreshSizing()" style="font-size:0.72rem;padding:3px 8px;">Refresh</button>
+        </div>
+        <div id="ct-status" style="font-size:0.8rem;margin:8px 0;color:var(--text-secondary);">—</div>
+    </div>
+
+</div>
+
+<script>
+(function() {
+    var SYMBOL = '{{ symbol }}';
+
+    var plan = null;
+    var quote = null;
+
+    function pct(v) {
+        return Number(v).toFixed(2) + '%';
+    }
+
+    function renderSizing() {
+        var label = document.getElementById('ct-label');
+        var box   = document.getElementById('ct-status');
+        var lines = [];
+        label.style.color = 'var(--text-secondary)';
+        if (quote == null) {
+            label.textContent = '—';
+        } else if (quote.connected === false) {
+            label.textContent = 'cTrader · not connected';
+            label.style.color = 'var(--accent-orange)';
+        } else if (quote.volume == null) {
+            label.textContent = 'cTrader · error';
+            label.style.color = 'var(--accent-red)';
+            lines.push(quote.reason);
+        } else {
+            label.textContent = 'cTrader · ' + (quote.env || '').toUpperCase() + ' · account ' + quote.account_id + (quote.ready ? '' : ' · ' + quote.reason);
+            label.style.color = quote.ready ? 'var(--accent-green)' : 'var(--accent-orange)';
+        }
+        if (plan) {
+            lines.push('backtest MDD ' + pct(plan.backtest_mdd_pct) + ' · worst day ' + pct(plan.backtest_worst_day_pct));
+            lines.push('limit MDD ' + pct(plan.max_mdd_pct) + ' · day ' + pct(plan.max_day_loss_pct));
+            lines.push('size ×' + Number(plan.size).toFixed(2) + ' → MDD ' + pct(plan.target_mdd_pct) + ' · worst day ' + pct(plan.sized_worst_day_pct));
+            var pre = plan.preview;
+            var real = pre.order_usd / pre.balance;
+            lines.push('balance ' + Number(pre.balance).toLocaleString() + ' → lot ' + Number(pre.lots).toFixed(2) + ' · ' + pre.units + ' units · ' + _fmtPrice(pre.order_usd) + ' @ ' + _fmtPrice(pre.price));
+            lines.push('lot → size ×' + real.toFixed(2) + ' → MDD ' + pct(plan.backtest_mdd_pct * real) + ' · worst day ' + pct(plan.backtest_worst_day_pct * real));
+        }
+        if (quote && quote.volume != null) {
+            lines.push('symbol ' + quote.symbol + ' (id ' + quote.symbol_id + ')');
+            lines.push('balance ' + Number(quote.balance).toLocaleString());
+            lines.push('size ×' + Number(quote.size).toFixed(2) + ' · backtest_mdd ' + quote.backtest_mdd + ' · worst_day ' + quote.backtest_worst_day);
+            lines.push('notional ' + Number(quote.notional_usd).toLocaleString() + ' · price ' + _fmtPrice(quote.price) + ' · fx ' + quote.fx_rate);
+            lines.push('lot_size ' + quote.lot_size + ' · step ' + quote.step_volume + ' · min ' + quote.min_volume + ' · max ' + quote.max_volume);
+            lines.push('volume ' + quote.volume + ' · lot ' + (quote.volume / quote.lot_size).toFixed(2) + ' · ' + _fmtPrice(quote.order_usd));
+        }
+        box.textContent = '';
+        lines.forEach(function(text) {
+            var row = document.createElement('div');
+            row.textContent = text;
+            box.appendChild(row);
+        });
+    }
+
+    function refreshSizing() {
+        fetch('/auth/ctrader/order/status?strategy={{ strategy_key }}', { cache: 'no-store' })
+            .then(function(r) { return r.json(); })
+            .then(function(d) { quote = d; renderSizing(); })
+            .catch(function(e) { quote = { reason: String(e) }; renderSizing(); });
+    }
+    window.refreshSizing = refreshSizing;
+    var timer = null;
+    var running = false;
+
+    function _fmtPrice(v) {
+        if (v == null) return '—';
+        return '$' + Number(v).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+    }
+
+    function toggleMonitor() {
+        running = !running;
+        var btn = document.getElementById('btn-toggle');
+        if (running) {
+            btn.textContent = 'Stop'; btn.className = 'active';
+            document.getElementById('dot').className = 'dot live';
+            loadOnce();
+            timer = setInterval(loadOnce, 60000);
+        } else {
+            btn.textContent = 'Start'; btn.className = 'primary';
+            document.getElementById('dot').className = 'dot';
+            clearInterval(timer); timer = null;
+        }
+    }
+    window.toggleMonitor = toggleMonitor;
+
+    function loadOnce() {
+        fetch('/quant/{{ strategy_key }}/realtime_state?symbol=' + SYMBOL)
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+                var sig = d.signal || {};
+                renderSignal(sig);
+                if (d.sizing) { plan = d.sizing; renderSizing(); }
+                document.getElementById('price').textContent = _fmtPrice(d.current_price);
+            }).catch(function() {});
+
+        if (window.ForwardTestDashboard && !window.__CELLOPHANE_FWD_INITED) {
+            window.__CELLOPHANE_FWD_INITED = true;
+            window.ForwardTestDashboard.init({
+                basePath: '/quant/{{ strategy_key }}',
+                symbolFn: function() { return SYMBOL; },
+                strategyTag: null,
+                statsElId: 'forward-stats',
+                tradesListElId: 'forward-trades-list',
+                tradesPagerElId: 'forward-trades-pagination',
+                pollMs: 60000,
+                onStatsFetch: function() {},
+                onTradesFetch: function() {},
+            });
+        }
+    }
+    window.loadOnce = loadOnce;
+
+    function zPos(x) {
+        return Math.max(0, Math.min(100, (x + 3) / 6 * 100));
+    }
+
+    function zBar(v, cut, on) {
+        var zone = cut.tail === 'high' ? 'left:' + zPos(cut.c_in) + '%;right:0' : 'left:0;width:' + zPos(cut.c_in) + '%';
+        var dot = v == null ? '' : '<div style="position:absolute;top:-3px;width:8px;height:14px;margin-left:-4px;border-radius:3px;left:' +
+            zPos(v) + '%;background:' + (on ? 'var(--accent-green)' : 'var(--accent-orange)') + '"></div>';
+        return '<div style="position:relative;height:8px;border-radius:4px;background:var(--border-color);margin:6px 0 4px">' +
+            '<div style="position:absolute;top:0;bottom:0;' + zone + ';background:rgba(35,134,54,0.35);border-radius:4px"></div>' + dot + '</div>';
+    }
+
+    function renderSignal(sig) {
+        var signal = sig.signal || 'none';
+        var badge = document.getElementById('sig-badge');
+        badge.textContent = signal === 'long' ? '📈 LONG' : signal === 'short' ? '📉 SHORT' : 'Idle';
+        badge.className = 'signal-badge ' + signal;
+
+        var box = document.getElementById('metrics');
+        box.textContent = '';
+        var z = sig.z || {};
+        var sides = Object.keys(z);
+        box.style.gridTemplateColumns = 'repeat(' + sides.length + ', 1fr)';
+        sides.forEach(function(side) {
+            var ids = Object.keys(z[side] || {});
+            var col = document.createElement('div');
+            col.className = 'metric-cell';
+            var count = 0;
+            var head = document.createElement('div');
+            head.className = 'metric-label';
+            col.appendChild(head);
+            ids.forEach(function(id) {
+                var v = z[side][id];
+                var cut = sig.cuts[side][id];
+                var on = v != null && (cut.tail === 'high' ? v >= cut.c_in : v <= cut.c_in);
+                if (on) count += 1;
+                var name = document.createElement('div');
+                name.className = 'metric-key';
+                name.style.marginTop = '8px';
+                name.textContent = id.split('.').slice(-2).join('.');
+                var track = document.createElement('div');
+                track.innerHTML = zBar(v, cut, on);
+                var val = document.createElement('div');
+                val.className = 'metric-val' + (on ? ' up' : '');
+                val.textContent = (v != null ? Number(v).toFixed(2) : '—') + '  ' + (cut.tail === 'high' ? '≥ ' : '≤ ') + Number(cut.c_in).toFixed(2);
+                col.appendChild(name);
+                col.appendChild(track);
+                col.appendChild(val);
+            });
+            head.textContent = side + ' ' + count + '/' + ids.length;
+            head.style.color = ids.length && count === ids.length ? 'var(--accent-green)' : 'var(--text-secondary)';
+            if (sig.decay && side in sig.decay) {
+                var decay = document.createElement('div');
+                decay.className = 'div-badge ' + (sig.decay[side] ? 'bearish' : 'none');
+                decay.style.marginTop = '10px';
+                decay.textContent = 'decay ' + (sig.decay[side] ? 'on' : 'off');
+                col.appendChild(decay);
+            }
+            box.appendChild(col);
+        });
+    }
+
+    refreshSizing();
+    if (window.CELLOPHANE_MONITORING_START !== false) {
+        toggleMonitor();
+    } else {
+        loadOnce();
+    }
+})();
+</script>
+</body>
+</html>
