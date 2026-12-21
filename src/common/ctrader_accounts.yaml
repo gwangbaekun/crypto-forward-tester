@@ -1,73 +1,58 @@
 env: live
 max_mdd_pct: 6
 max_day_loss_pct: 3
+max_requests_per_day: 1500
 
 symbols:
   NAS100:
     names: [US TECH 100, US100.cash]
     strategy: cmeopt_dgs10_nas100_cellophane_a
-    account: 49991676
   GOLD:
     names: [XAUUSD]
     strategy: gold_cmevol_rates_cellophane_a
-    account: 49991676
   OIL:
     names: [XTIUSD, USOIL.cash]
     strategy: oil_cmeopt_cellophane_a
-    account: 49991676
   NATGAS:
     names: [NAT.GAS, NATGAS.cash]
     strategy: natgas_cmevol_cellophane_a
-    account: 49991676
   SP500:
     names: [US 500, US500.cash]
     strategy: sp500_cmeoi_rates_cellophane_a
-    account: 49991676
   EURUSD:
     names: [EURUSD]
     strategy: eurusd_cmefx_vix_cellophane_a
-    account: 49991676
   USDJPY:
     names: [USDJPY]
   GBPUSD:
     names: [GBPUSD]
     strategy: gbpusd_cmefx_rates_cellophane_a
-    account: 49991676
   US30:
     names: [US 30, US30.cash]
     strategy: us30_cmevol_rates_cellophane_a
-    account: 49991676
   DAX:
     names: [GERMANY 40, GER40.cash]
     strategy: dax_cmefx_finra_cellophane_a
-    account: 49991676
   JP225:
     names: [JAPAN 225, JP225.cash]
   US2000:
     names: [US2000.cash]
     strategy: us2000_cmeopt_sofr_cellophane_a
-    account: 49991676
   EU50:
     names: [EU50.cash]
     strategy: eu50_finra_rates_cellophane_a
-    account: 49991676
   HK50:
     names: [HK50.cash]
     strategy: hk50_cmefx_finra_cellophane_a
-    account: 49991676
   CORN:
     names: [CORN.c]
     strategy: corn_cmeopt_rrp_cellophane_a
-    account: 49991676
   SOYBEAN:
     names: [SOYBEAN.c]
     strategy: soybean_cmevol_vix_cellophane_a
-    account: 49991676
   BTC:
     names: [BTCUSD]
     strategy: btc_oi_lsr_cellophane_a
-    account: 49991676
   ETH:
     names: [ETHUSD]
     strategy: eth_lsr_oi_cellophane_a
-    account: 49991676

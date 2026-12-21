@@ -33,6 +33,11 @@ def limits():
     return out
 
 
+def request_limit():
+    out = int(load_ctrader_accounts()["max_requests_per_day"])
+    return out
+
+
 def bound_to(strategy_id):
     symbols = load_ctrader_accounts()["symbols"]
     hits = [symbol for symbol in symbols if "strategy" in symbols[symbol] and symbols[symbol]["strategy"] == strategy_id]
