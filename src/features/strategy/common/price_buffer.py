@@ -25,7 +25,7 @@ def week_second(ts, time_zone):
 
 def holiday_window(holiday):
     start = holiday["startSecond"] if "startSecond" in holiday else 0
-    end = holiday["endSecond"] if "endSecond" in holiday else DAY
+    end = holiday["endSecond"] if "endSecond" in holiday and holiday["endSecond"] > start else DAY
     return start, end
 
 

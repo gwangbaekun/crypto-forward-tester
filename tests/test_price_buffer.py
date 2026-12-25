@@ -89,7 +89,9 @@ FTMO = {"scheduleTimeZone": "Europe/Bucharest",
                      "isRecurring": False, "startSecond": 64800, "endSecond": 79199},
                     {"name": "27 Nov Thanksgiving Early-Close", "scheduleTimeZone": "UTC", "holidayDate": "20784",
                      "isRecurring": False, "startSecond": 65700, "endSecond": 79199},
-                    {"name": "whole day", "scheduleTimeZone": "UTC", "holidayDate": "20812", "isRecurring": True}]}
+                    {"name": "whole day", "scheduleTimeZone": "UTC", "holidayDate": "20812", "isRecurring": True},
+                    {"name": "whole day as zeros", "scheduleTimeZone": "UTC", "holidayDate": "20819", "isRecurring": False,
+                     "startSecond": 0, "endSecond": 0}]}
 
 
 def utc(text):
@@ -108,6 +110,8 @@ def utc(text):
     ("2026-12-25T15:00", False),
     ("2027-12-25T15:00", False),
     ("2026-12-24T15:00", True),
+    ("2026-12-31T15:00", True),
+    ("2027-01-01T15:00", False),
 ])
 def test_holidays_close_the_weekly_schedule(text, expected):
     assert price_buffer.in_schedule(FTMO, utc(text)) is expected

@@ -22,6 +22,11 @@ def entry_of(symbol):
     return out
 
 
+def has_account(symbol):
+    out = "account" in entry_of(symbol)
+    return out
+
+
 def is_live():
     out = load_ctrader_accounts()["env"] == "live"
     return out

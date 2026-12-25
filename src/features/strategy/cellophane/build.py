@@ -6,7 +6,7 @@ import time
 from fastapi.responses import HTMLResponse
 
 from common.ctrader_account_loader import limits as account_limits
-from common.ctrader_account_loader import price_of
+from common.ctrader_account_loader import has_account, price_of
 from common.prop_sizing import order_plan, size_of
 from common.utils import render_template
 from features.strategy.common import price_buffer
@@ -35,6 +35,9 @@ class Strategy:
         if path.parent.name != self.key:
             raise ValueError(f"폴더 {path.parent.name} 와 strategy_id {self.key} 가 다르다")
         self.symbol = cfg["symbol"]
+        self.has_account = has_account(self.symbol)
+        if not self.has_account:
+            print(f"[{self.key}] {self.symbol} 에 계좌가 없다. 돌리지 않는다")
         self.entry_tf = cfg["entry_tf"]
         self.preview_balance = float(cfg["preview_balance_usd"])
         sides = sides_of(cfg)
@@ -110,6 +113,8 @@ class Strategy:
             await _execute_verify_notify(key, symbol, result["events"], price)
 
     async def get_state(self, symbol, tfs, ws_only=False):
+        if not self.has_account:
+            return {}
         cache_key = f"{self.key}:{symbol}"
         now = time.time()
         bar_start = int(now // BAR) * BAR
