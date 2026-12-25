@@ -76,6 +76,21 @@ def test_reconnect_subscribes_again_and_fills_from_the_last_bar(jobs):
     assert s.calls[2:] == ["subscribe", ("bars", T0 + BAR, T0 + 6 * BAR)]
 
 
+def test_a_bar_that_arrives_with_the_subscription_does_not_skip_history(jobs):
+    s = FakeSession(10)
+    plain = s.run
+
+    def run(job, timeout):
+        if job["kind"] == "subscribe":
+            s.rows[7][T0 + 2 * BAR] = row(T0 + 2 * BAR)
+        return plain(job, timeout)
+
+    s.run = run
+    out = s.bars(7, T0, T0 + 3 * BAR, 1.0)
+    assert s.calls == ["subscribe", ("bars", T0, T0 + 3 * BAR)]
+    assert [r[0] for r in out] == [T0, T0 + BAR, T0 + 2 * BAR]
+
+
 def test_request_budget_stops_sending():
     s = FakeSession(2)
     s.count()

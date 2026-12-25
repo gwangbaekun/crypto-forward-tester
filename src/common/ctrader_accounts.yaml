@@ -7,40 +7,49 @@ symbols:
   NAS100:
     names: [US TECH 100, US100.cash, US100]
     account: 50040994
+    firm: fintokei
     strategy: cmeopt_dgs10_nas100_cellophane_a
   GOLD:
     names: [XAUUSD]
     account: 50040994
+    firm: fintokei
     strategy: gold_cmevol_rates_cellophane_a
   OIL:
     names: [XTIUSD, USOIL.cash, USOIL]
     account: 50040994
+    firm: fintokei
     strategy: oil_cmeopt_cellophane_a
   NATGAS:
     names: [NAT.GAS, NATGAS.cash, NGAS]
     account: 50040994
+    firm: fintokei
     strategy: natgas_cmevol_cellophane_a
   SP500:
     names: [US 500, US500.cash, US500]
     account: 50040994
+    firm: fintokei
     strategy: sp500_cmeoi_rates_cellophane_a
   EURUSD:
     names: [EURUSD]
     account: 50040994
+    firm: fintokei
     strategy: eurusd_cmefx_vix_cellophane_a
   USDJPY:
     names: [USDJPY]
   GBPUSD:
     names: [GBPUSD]
     account: 50040994
+    firm: fintokei
     strategy: gbpusd_cmefx_rates_cellophane_a
   US30:
     names: [US 30, US30.cash, US30]
     account: 50040994
+    firm: fintokei
     strategy: us30_cmevol_rates_cellophane_a
   DAX:
     names: [GERMANY 40, GER40.cash, GER40]
     account: 50040994
+    firm: fintokei
     strategy: dax_cmefx_finra_cellophane_a
   JP225:
     names: [JAPAN 225, JP225.cash]
@@ -50,10 +59,12 @@ symbols:
   EU50:
     names: [EU50.cash, EU50]
     account: 50040994
+    firm: fintokei
     strategy: eu50_finra_rates_cellophane_a
   HK50:
     names: [HK50.cash, HKD50]
     account: 50040994
+    firm: fintokei
     strategy: hk50_cmefx_finra_cellophane_a
   CORN:
     names: [CORN.c]
@@ -64,8 +75,10 @@ symbols:
   BTC:
     names: [BTCUSD]
     account: 50040994
+    firm: fintokei
     strategy: btc_oi_lsr_cellophane_a
   ETH:
     names: [ETHUSD]
     account: 50040994
+    firm: fintokei
     strategy: eth_lsr_oi_cellophane_a

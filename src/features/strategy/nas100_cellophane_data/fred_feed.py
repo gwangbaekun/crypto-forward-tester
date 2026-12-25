@@ -69,7 +69,7 @@ def rows(series, start):
             if o["value"] == ".":
                 continue
             first.setdefault(o["date"], o["realtime_start"])
-            value[o["date"]] = float(o["value"])
+            value.setdefault(o["date"], float(o["value"]))
     out = []
     off = holidays(start, today + dt.timedelta(days=14))
     for day in sorted(value):

@@ -330,9 +330,10 @@ class Session:
             if sid not in self.rows:
                 self.rows[sid] = {}
             if sid not in self.subscribed:
+                start = max(self.rows[sid]) if self.rows[sid] else from_s
                 self.run(subscribe_job(self.account_id, sid), timeout)
                 self.subscribed.add(sid)
-                self.fill(sid, max(self.rows[sid]) if self.rows[sid] else from_s, to_s, timeout)
+                self.fill(sid, start, to_s, timeout)
             if sid not in self.since:
                 self.since[sid] = from_s
             if from_s < self.since[sid]:
