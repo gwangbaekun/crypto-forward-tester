@@ -390,7 +390,7 @@ gold_cmevol_rates_cellophane_a:
   telegram_alerts: true
   discord_alerts: false
   binance_live: false
-  ctrader_live: false
+  ctrader_live: true
   ctrader_backtest_mdd: 3.97
   ctrader_backtest_worst_day: -1.98
   price_buffer: {primary: ctrader, source: yfinance, symbol: "GC=F"}
@@ -412,7 +412,7 @@ corn_cmeopt_rrp_cellophane_a:
   telegram_alerts: true
   discord_alerts: false
   binance_live: false
-  ctrader_live: false
+  ctrader_live: true
   ctrader_backtest_mdd: 4.26
   ctrader_backtest_worst_day: -1.33
   price_buffer: {primary: ctrader, source: yfinance, symbol: "ZC=F"}
@@ -434,7 +434,7 @@ dax_cmefx_finra_cellophane_a:
   telegram_alerts: true
   discord_alerts: false
   binance_live: false
-  ctrader_live: false
+  ctrader_live: true
   ctrader_backtest_mdd: 2.88
   ctrader_backtest_worst_day: -1.33
   price_buffer: {primary: ctrader, source: yfinance, symbol: "^GDAXI"}
@@ -522,7 +522,7 @@ hk50_cmefx_finra_cellophane_a:
   telegram_alerts: true
   discord_alerts: false
   binance_live: false
-  ctrader_live: false
+  ctrader_live: true
   ctrader_backtest_mdd: 4.93
   ctrader_backtest_worst_day: -1.85
   price_buffer: {primary: ctrader, source: yfinance, symbol: "^HSI"}
@@ -588,7 +588,7 @@ soybean_cmevol_vix_cellophane_a:
   telegram_alerts: true
   discord_alerts: false
   binance_live: false
-  ctrader_live: false
+  ctrader_live: true
   ctrader_backtest_mdd: 3.14
   ctrader_backtest_worst_day: -1.19
   price_buffer: {primary: ctrader, source: yfinance, symbol: "ZS=F"}
@@ -610,7 +610,7 @@ sp500_cmeoi_rates_cellophane_a:
   telegram_alerts: true
   discord_alerts: false
   binance_live: false
-  ctrader_live: false
+  ctrader_live: true
   ctrader_backtest_mdd: 4.11
   ctrader_backtest_worst_day: -2.11
   price_buffer: {primary: ctrader, source: yfinance, symbol: "ES=F"}
@@ -632,7 +632,7 @@ us2000_cmeopt_sofr_cellophane_a:
   telegram_alerts: true
   discord_alerts: false
   binance_live: false
-  ctrader_live: false
+  ctrader_live: true
   ctrader_backtest_mdd: 4.23
   ctrader_backtest_worst_day: -2.02
   price_buffer: {primary: ctrader, source: yfinance, symbol: "RTY=F"}
@@ -676,7 +676,7 @@ btc_oi_lsr_cellophane_a:
   telegram_alerts: true
   discord_alerts: false
   binance_live: false
-  ctrader_live: false
+  ctrader_live: true
   ctrader_backtest_mdd: 9.02
   ctrader_backtest_worst_day: -3.7
   price_buffer: {primary: ctrader, source: yfinance, symbol: "BTC-USD"}
