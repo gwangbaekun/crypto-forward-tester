@@ -139,14 +139,14 @@ def get_ctrader_config(strategy_id: str) -> dict:
     if not isinstance(strat, dict):
         return {}
 
-    from common.ctrader_account_loader import bound_to, entry_of, has_account, limits, load_ctrader_accounts
+    from common.ctrader_account_loader import bound_to, entry_of, has_account, limits
     symbols = bound_to(strategy_id)
     if not symbols or not has_account(symbols[0]):
         return {}
     entry = entry_of(symbols[0])
     out = {
         "ctrader_account_id":   int(entry["account"]),
-        "ctrader_env":          load_ctrader_accounts()["env"],
+        "ctrader_env":          entry["env"],
         "ctrader_symbol":       symbols[0],
         "ctrader_names":        tuple(entry["names"]),
         "ctrader_limits":       limits(),

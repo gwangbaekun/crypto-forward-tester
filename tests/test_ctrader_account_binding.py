@@ -17,6 +17,7 @@ def test_every_bound_strategy_has_a_full_order_config():
         cfg = get_ctrader_config(symbols[symbol]["strategy"])
         assert cfg["ctrader_symbol"] == symbol
         assert cfg["ctrader_account_id"] == int(symbols[symbol]["account"])
+        assert cfg["ctrader_env"] == symbols[symbol]["env"]
 
 
 def test_a_strategy_whose_symbol_has_no_account_has_no_order_config():

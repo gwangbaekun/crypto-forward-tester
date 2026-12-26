@@ -27,8 +27,8 @@ def has_account(symbol):
     return out
 
 
-def is_live():
-    out = load_ctrader_accounts()["env"] == "live"
+def is_live(symbol):
+    out = entry_of(symbol)["env"] == "live"
     return out
 
 
@@ -61,6 +61,6 @@ def account_ids():
 def price_of(symbol):
     from features.strategy.nas100_cellophane_data import ctrader_feed
     entry = entry_of(symbol)
-    ctid, live = int(entry["account"]), is_live()
+    ctid, live = int(entry["account"]), is_live(symbol)
     out = {"ctid": ctid, "is_live": live, "symbol_name": ctrader_feed.name_of(ctid, live, tuple(entry["names"]))}
     return out
