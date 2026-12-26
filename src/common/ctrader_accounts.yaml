@@ -63,6 +63,9 @@ symbols:
     names: [JAPAN 225, JP225.cash]
   US2000:
     names: [US2000.cash]
+    account: 49991676
+    firm: ftmo
+    env: live
     strategy: us2000_cmeopt_sofr_cellophane_a
   EU50:
     names: [EU50.cash, EU50]
@@ -78,9 +81,15 @@ symbols:
     strategy: hk50_cmefx_finra_cellophane_a
   CORN:
     names: [CORN.c]
+    account: 49991676
+    firm: ftmo
+    env: live
     strategy: corn_cmeopt_rrp_cellophane_a
   SOYBEAN:
     names: [SOYBEAN.c]
+    account: 49991676
+    firm: ftmo
+    env: live
     strategy: soybean_cmevol_vix_cellophane_a
   BTC:
     names: [BTCUSD]
